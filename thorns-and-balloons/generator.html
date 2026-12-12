@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Level Generator - Thorn and Balloons (unofficial)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="icons/icon-512.png">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: #eef7ff url("images/tiledbackground-sheet0.webp") center / cover fixed no-repeat;
+    color: #2b315c;
+    font: 15px/1.5 ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    display: flex; flex-direction: column; min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    display: flex; flex-wrap: wrap; gap: .65rem .9rem; align-items: center;
+    padding: .6rem 1rem; background: rgba(255, 255, 255, 0.82);
+    border-bottom: 3px solid rgba(112, 143, 245, 0.28); backdrop-filter: blur(12px);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .iconback { width: 40px; height: 40px; background: center / contain no-repeat; border-radius: 12px; flex: none; }
+  .brand { display: flex; align-items: center; text-decoration: none; }
+  .brand img { width: 200px; height: auto; aspect-ratio: 5 / 1; display: block; mix-blend-mode: multiply; }
+  h1 { font-size: .95rem; margin: 0; font-weight: 900; color: #2b315c; white-space: nowrap; }
+  h1 .tag {
+    background: linear-gradient(#ffc94f, #ffad2e); color: #4b2e00; font-size: .55rem; letter-spacing: .06em;
+    padding: .18rem .45rem; border-radius: 5px; margin-left: .45rem; vertical-align: middle;
+  }
+  .hlink {
+    color: #2d52c4; font-weight: 900; text-decoration: none; font-size: 12px;
+    padding: 6px 9px; border: 2px solid rgba(112, 143, 245, 0.35); border-radius: 9px; background: #fff;
+  }
+  .hlink:hover { border-color: #708ff5; background: #f8fbff; }
+  .spacer { flex: 1; }
+  label { font-size: .8rem; color: #56638f; display: flex; gap: .4rem; align-items: center; font-weight: 900; }
+  input[type=number] {
+    width: 5.2rem; padding: .35rem .45rem; background: #fff; color: #2b315c;
+    border: 2px solid #c4d4fb; border-radius: 8px; font: inherit; font-weight: 700;
+  }
+  button {
+    font: inherit; font-weight: 900; padding: .45rem .8rem; border-radius: 10px;
+    border: 2px solid #b9cbfa; background: #fff; color: #3c4e86; cursor: pointer;
+    box-shadow: 0 2px 0 #d7e1fc; display: inline-flex; align-items: center; gap: 6px;
+  }
+  button:hover { background: #f8fbff; border-color: #96aff8; }
+  button.primary { background: linear-gradient(#8ee26a, #64cc39); border-color: #3f9e22; color: #163b08; box-shadow: 0 3px 0 #327c19; }
+  button.primary:hover { background: linear-gradient(#9aeb77, #6bd441); }
+  .btnicon { width: 17px; height: 17px; object-fit: contain; }
+  main { flex: 1; display: flex; min-height: 0; }
+  .stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 1rem; min-width: 0; }
+  canvas {
+    width: 100%; max-width: min(100%, calc((100vh - 9.5rem) * 16 / 9));
+    aspect-ratio: 16 / 9; background: #eaf5ff; border: 4px solid #708ff5;
+    border-radius: 16px; box-shadow: 0 7px 0 rgba(64, 92, 190, 0.24), 0 16px 34px rgba(50, 70, 140, 0.14);
+    touch-action: none;
+  }
+  aside {
+    width: 21rem; flex: 0 0 21rem; align-self: stretch; margin: 1rem 1rem 1rem 0;
+    padding: 14px; background: #fff; border: 3px solid #708ff5; border-radius: 16px;
+    box-shadow: 0 5px 0 rgba(64, 92, 190, 0.18); overflow: auto;
+  }
+  aside h2 {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: #fff;
+    margin: -14px -14px 12px; padding: 9px 14px;
+    background: linear-gradient(#8da8ff, #5b7bf0); border-radius: 12px 12px 0 0;
+  }
+  .levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.9rem, 1fr)); gap: .4rem; }
+  .levels button { padding: .42rem 0; font-weight: 900; border-radius: 8px; box-shadow: 0 2px 0 #d7e1fc; justify-content: center; }
+  .levels button[aria-current="true"] { background: linear-gradient(#7f9dff, #5b7bf0); border-color: #3d5dcb; color: #fff; box-shadow: 0 2px 0 #3450b8; }
+  .status { color: #4c5b88; font-size: 12.5px; font-weight: 700; margin: .8rem 0; min-height: 2.6em; }
+  .hint { color: #6372a2; font-size: 11.5px; line-height: 1.5; margin-top: 1rem; }
+  details { margin-top: .9rem; border-top: 1px solid #e4ebfb; padding-top: .7rem; }
+  summary { cursor: pointer; color: #405493; font-size: 12px; font-weight: 800; }
+  textarea {
+    width: 100%; height: 7rem; margin-top: .5rem; background: #f8fbff; color: #2b315c;
+    border: 2px solid #c9d8fc; border-radius: 9px; font: .7rem/1.4 ui-monospace, Menlo, monospace;
+    padding: .45rem; resize: vertical;
+  }
+  .row { display: flex; gap: .4rem; margin-top: .45rem; flex-wrap: wrap; }
+  @media (max-width: 900px) {
+    main { flex-direction: column; }
+    aside { width: auto; flex: 0 0 auto; margin: 0 1rem 1rem; }
+    .brand img { width: 170px; }
+  }
+  @media (max-width: 560px) {
+    body { background-attachment: scroll; }
+    header { gap: .45rem .6rem; padding: .5rem .65rem; }
+    .brand img { display: none; }
+    h1 { font-size: .86rem; }
+    h1 .tag { display: none; }
+    .hlink { font-size: 11px; padding: 5px 7px; }
+    .iconback { width: 34px; height: 34px; }
+    .stage { padding: .6rem; }
+    aside { margin: 0 .6rem .6rem; }
+    label { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a class="iconback" href="./" data-ui="back" aria-label="Original game" title="Original game"></a>
+  <a class="brand" href="./" aria-label="Thorn and Balloons"><img data-ui="title" alt="Thorn and Balloons"></a>
+  <h1>Level Generator<span class="tag">FAN-MADE</span></h1>
+  <span class="spacer"></span>
+  <label>How many levels
+    <input id="count" type="number" min="1" max="500" step="1" value="20">
+  </label>
+  <button id="generate" class="primary"><img class="btnicon" data-ui="play" alt="">Generate</button>
+  <button id="clear">Clear mine</button>
+  <a class="hlink" href="ai-levels.html">AI levels</a>
+  <a class="hlink" href="maker.html">Level maker</a>
+  <a class="hlink" href="./">Original game</a>
+</header>
+
+<main>
+  <div class="stage">
+    <canvas id="game" width="960" height="540" aria-label="Generated level play area"></canvas>
+  </div>
+  <aside>
+    <h2>Your levels</h2>
+    <div id="levels" class="levels"></div>
+    <p id="status" class="status">No levels yet — choose how many and press Generate.</p>
+    <p class="hint">
+      Drag from the launcher to aim, release to fire. A thorn bounces off walls and pops
+      every balloon it touches. R restarts the level, N goes to the next one.<br><br>
+      Your levels are stored only in this browser (localStorage), never uploaded. Use
+      Export to keep a copy or move them to another device.
+    </p>
+    <details>
+      <summary>Export / import your levels</summary>
+      <textarea id="data" spellcheck="false" placeholder="Your level JSON appears here"></textarea>
+      <div class="row">
+        <button id="export">Export</button>
+        <button id="import">Import</button>
+      </div>
+    </details>
+  </aside>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const W = 960, H = 540, WALL = 14;
+  const STEP = 1.6;              // distance moved per simulation step
+  const MAX_STEPS = 2400;        // guards against endless loops
+  const LAUNCHER = { x: 70, y: H - WALL - 46 };
+
+  // ---------- real game art ----------
+  const art = { ready: false, bg: new Image(), props: new Image(), b0: new Image(), b2: new Image() };
+  let artLoaded = 0;
+  const ART_FILES = [
+    ["bg", "images/tiledbackground-sheet0.webp"],
+    ["props", "images/shared-0-sheet2.webp"],
+    ["b0", "images/balloon-sheet0.webp"],
+    ["b2", "images/balloon-sheet2.webp"],
+  ];
+  for (const [key, src] of ART_FILES) {
+    art[key].onload = art[key].onerror = () => {
+      artLoaded += 1;
+      if (artLoaded === ART_FILES.length) art.ready = true;
+    };
+    art[key].src = src;
+  }
+  const BALLOON_FRAMES = [
+    [1, 1, "b0"], [257, 1, "b0"], [1, 257, "b0"], [257, 257, "b0"],
+    [1, 1, "b2"], [257, 1, "b2"], [1, 257, "b2"], [257, 257, "b2"],
+  ];
+
+  function drawBalloon(b, i) {
+    if (!art.ready) {
+      ctx.fillStyle = "#e46bd0";
+      ctx.beginPath(); ctx.arc(b[0], b[1], b[2], 0, Math.PI * 2); ctx.fill();
+      return;
+    }
+    const [sx, sy, sheet] = BALLOON_FRAMES[i % 8];
+    const img = art[sheet];
+    const draw = b[2] * 2.6;
+    ctx.save();
+    ctx.fillStyle = "rgba(54,61,120,.10)";
+    ctx.beginPath();
+    ctx.ellipse(b[0], b[1] + b[2] * 0.86, b[2] * 0.74, b[2] * 0.17, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.drawImage(img, sx, sy, 240, 240, b[0] - draw / 2, b[1] - draw / 2, draw, draw);
+    ctx.restore();
+  }
+
+  // ---------- deterministic RNG ----------
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------- geometry ----------
+  function hitsRect(x, y, r) {
+    return x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
+  }
+
+  // One step of motion with axis-aligned reflection. Returns the reflected velocity,
+  // and reports which axis bounced so callers know a wall was touched.
+  function step(x, y, vx, vy, blockers) {
+    let bounces = 0;
+    let nx = x + vx * STEP, ny = y + vy * STEP;
+    let hvx = vx, hvy = vy;
+    if (nx < WALL + 1 || nx > W - WALL - 1) { hvx = -hvx; nx = x; bounces += 1; }
+    if (ny < WALL + 1 || ny > H - WALL - 1) { hvy = -hvy; ny = y; bounces += 1; }
+    for (const r of blockers) {
+      if (hitsRect(nx, ny, r)) {
+        const cx = x >= r[0] && x <= r[0] + r[2];
+        const cy = y >= r[1] && y <= r[1] + r[3];
+        if (cx && !cy) { hvy = -hvy; ny = y; bounces += 1; }
+        else if (cy && !cx) { hvx = -hvx; nx = x; bounces += 1; }
+        else { hvx = -hvx; hvy = -hvy; nx = x; ny = y; bounces += 2; }
+      }
+    }
+    return { x: nx, y: ny, vx: hvx, vy: hvy, bounces };
+  }
+
+  // ---------- generator ----------
+  function generateLevel(rng, index) {
+    const difficulty = Math.min(index, 80);
+    const balloonCount = Math.min(8, 3 + Math.floor(difficulty / 12));
+    const blockerCount = Math.min(6, 1 + Math.floor(difficulty / 14));
+    const radius = Math.max(13, 23 - difficulty * 0.09);
+
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const blockers = [];
+      for (let i = 0; i < blockerCount; i++) {
+        for (let tries = 0; tries < 20; tries++) {
+          const w = 70 + Math.floor(rng() * 150);
+          const h = 26 + Math.floor(rng() * 130);
+          const x = 240 + Math.floor(rng() * (W - 300 - w));
+          const y = WALL + 60 + Math.floor(rng() * (H - 200 - h));
+          const rect = [x, y, w, h];
+          // keep the launcher corner clear and avoid stacking blockers on each other
+          if (x < 300 && y > H - 220) continue;
+          if (blockers.some((b) => !(rect[0] + rect[2] + 30 < b[0] || b[0] + b[2] + 30 < rect[0] ||
+                                     rect[1] + rect[3] + 30 < b[1] || b[1] + b[3] + 30 < rect[1]))) continue;
+          blockers.push(rect);
+          break;
+        }
+      }
+
+      const angle = -0.35 - rng() * 1.15;            // upward, to the right
+      let x = LAUNCHER.x, y = LAUNCHER.y;
+      let vx = Math.cos(angle), vy = Math.sin(angle);
+      const path = [];
+      let bounces = 0;
+      for (let s = 0; s < MAX_STEPS && bounces < 7; s++) {
+        const r = step(x, y, vx, vy, blockers);
+        x = r.x; y = r.y; vx = r.vx; vy = r.vy;
+        bounces += r.bounces;
+        if (s % 5 === 0) path.push([x, y]);
+      }
+      if (path.length < balloonCount * 14) continue;   // too short, try again
+
+      // place balloons along the simulated path so the level is solvable by construction
+      const balloons = [];
+      const stride = Math.floor(path.length / (balloonCount + 1));
+      for (let i = 1; i <= balloonCount; i++) {
+        const p = path[Math.min(path.length - 1, i * stride + Math.floor(rng() * 4))];
+        if (blockers.some((b) => hitsRect(p[0], p[1], [b[0] - radius, b[1] - radius, b[2] + radius * 2, b[3] + radius * 2]))) continue;
+        if (Math.hypot(p[0] - LAUNCHER.x, p[1] - LAUNCHER.y) < 120) continue;
+        if (balloons.some((b) => Math.hypot(b[0] - p[0], b[1] - p[1]) < radius * 2)) continue;
+        balloons.push([Math.round(p[0]), Math.round(p[1]), Math.round(radius)]);
+      }
+      if (balloons.length < 2) continue;
+
+      return { blockers, balloons, angle: +angle.toFixed(4), seed: Math.floor(rng() * 1e9) };
+    }
+    // fallback: one simple, open level
+    return {
+      blockers: [],
+      balloons: [[640, 240, 20], [420, 380, 20], [780, 400, 20]],
+      angle: -0.75, seed: Math.floor(rng() * 1e9),
+    };
+  }
+
+  function buildLevels(count, seed) {
+    const rng = mulberry32(seed);
+    const levels = [];
+    for (let i = 0; i < count; i++) levels.push(generateLevel(rng, i));
+    return levels;
+  }
+
+  // ---------- storage (per browser) ----------
+  const KEY = "thorny-levels-v1";
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || !Array.isArray(data.levels)) return null;
+      return data;
+    } catch { return null; }
+  }
+  function persist(save) {
+    try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {}
+  }
+
+  // ---------- state ----------
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const statusEl = document.getElementById("status");
+  const listEl = document.getElementById("levels");
+  const countEl = document.getElementById("count");
+  const dataEl = document.getElementById("data");
+
+  let save = loadSave();
+  let index = 0;
+  let shots = 0;
+  let phase = "aim";              // aim | flying | won
+  let aimAngle = -0.8;
+  let drag = null;                // {x,y} while dragging
+  let thorn = null;               // {x,y,vx,vy,steps,bounces}
+  let popped = [];
+  let wonAt = 0;
+
+  function currentLevel() {
+    if (!save || !save.levels.length) return null;
+    return save.levels[Math.min(index, save.levels.length - 1)];
+  }
+
+  function resetLevel() {
+    const lvl = currentLevel();
+    phase = "aim"; thorn = null; popped = []; wonAt = 0;
+    if (lvl) { aimAngle = lvl.angle; statusEl.textContent = `Level ${index + 1} of ${save.levels.length} — ${lvl.balloons.length} balloons.`; }
+  }
+
+  function setIndex(i) {
+    if (!save) return;
+    index = Math.max(0, Math.min(i, save.levels.length - 1));
+    resetLevel();
+    renderList();
+  }
+
+  function renderList() {
+    listEl.innerHTML = "";
+    if (!save) return;
+    save.levels.forEach((_, i) => {
+      const b = document.createElement("button");
+      b.textContent = String(i + 1);
+      b.setAttribute("aria-current", String(i === index));
+      b.onclick = () => setIndex(i);
+      listEl.appendChild(b);
+    });
+  }
+
+  // ---------- shooting ----------
+  function fire(theta) {
+    if (phase !== "aim") return;
+    const lvl = currentLevel();
+    if (!lvl) return;
+    thorn = { x: LAUNCHER.x, y: LAUNCHER.y, vx: Math.cos(theta), vy: Math.sin(theta), steps: 0, bounces: 0 };
+    phase = "flying"; shots += 1;
+  }
+
+  // Advance one animation tick of the flying thorn; identical maths to the generator.
+  function tickThorn() {
+    const lvl = currentLevel();
+    if (!lvl || !thorn) return;
+    for (let i = 0; i < 6; i++) {
+      const r = step(thorn.x, thorn.y, thorn.vx, thorn.vy, lvl.blockers);
+      thorn.x = r.x; thorn.y = r.y; thorn.vx = r.vx; thorn.vy = r.vy;
+      thorn.steps += 1; thorn.bounces += r.bounces;
+      lvl.balloons.forEach((b, bi) => {
+        if (popped[bi]) return;
+        if (Math.hypot(thorn.x - b[0], thorn.y - b[1]) <= b[2] + 3) popped[bi] = true;
+      });
+      if (thorn.steps > MAX_STEPS) { phase = "aim"; thorn = null; return; }
+    }
+    if (popped.filter(Boolean).length === lvl.balloons.length) {
+      phase = "won"; wonAt = performance.now();
+      statusEl.textContent = `Level ${index + 1} cleared in ${shots} shot${shots === 1 ? "" : "s"}.`;
+      thorn = null;
+      setTimeout(() => { if (save && index < save.levels.length - 1) setIndex(index + 1); }, 900);
+    }
+  }
+
+  // ---------- drawing ----------
+  function draw() {
+    const lvl = currentLevel();
+    ctx.clearRect(0, 0, W, H);
+    if (art.ready) {
+      ctx.drawImage(art.bg, 0, 0, W, H);
+    } else {
+      ctx.fillStyle = "#eaf5ff";
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Soft field outline, matching the fan levels' playfield.
+    ctx.save();
+    ctx.strokeStyle = "rgba(65,100,200,.24)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(WALL, WALL, W - WALL * 2, H - WALL * 2, 14);
+    ctx.stroke();
+    ctx.restore();
+
+    if (lvl) {
+      for (const r of lvl.blockers) {
+        ctx.save();
+        ctx.fillStyle = "rgba(53,87,190,.16)";
+        ctx.beginPath(); ctx.roundRect(r[0] + 3, r[1] + 5, r[2], r[3], 7); ctx.fill();
+        const grad = ctx.createLinearGradient(r[0], r[1], r[0], r[1] + Math.min(r[3], 120));
+        grad.addColorStop(0, "#5b87f8"); grad.addColorStop(1, "#3d6df0");
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.roundRect(r[0], r[1], r[2], r[3], 7); ctx.fill();
+        ctx.lineWidth = 4; ctx.strokeStyle = "#2d55c7";
+        ctx.beginPath(); ctx.roundRect(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 6); ctx.stroke();
+        if (r[3] > 18) {
+          ctx.fillStyle = "rgba(255,255,255,.2)";
+          ctx.beginPath(); ctx.roundRect(r[0] + 6, r[1] + 5, r[2] - 12, Math.min(6, r[3] * 0.16), 4); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      lvl.balloons.forEach((b, i) => {
+        if (!popped[i]) drawBalloon(b, i);
+      });
+    }
+
+    // Launcher ring and the real thorn.
+    ctx.save();
+    ctx.fillStyle = "rgba(255,255,255,.62)";
+    ctx.strokeStyle = "rgba(47,85,199,.45)";
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(LAUNCHER.x, LAUNCHER.y, 24, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+    if (art.ready) {
+      ctx.save();
+      ctx.translate(LAUNCHER.x, LAUNCHER.y);
+      ctx.rotate(-0.25);
+      ctx.drawImage(art.props, 71, 385, 64, 64, -15, -15, 30, 30);
+      ctx.restore();
+    }
+
+    if (phase === "aim") {
+      ctx.save();
+      ctx.strokeStyle = "rgba(47,85,199,.5)";
+      ctx.lineCap = "round";
+      ctx.setLineDash([2, 15]); ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(LAUNCHER.x + Math.cos(aimAngle) * 30, LAUNCHER.y + Math.sin(aimAngle) * 30);
+      ctx.lineTo(LAUNCHER.x + Math.cos(aimAngle) * 220, LAUNCHER.y + Math.sin(aimAngle) * 220);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (thorn) {
+      ctx.save();
+      ctx.translate(thorn.x, thorn.y);
+      ctx.rotate(thorn.steps * 0.3);
+      if (art.ready) {
+        ctx.drawImage(art.props, 71, 385, 64, 64, -14, -14, 28, 28);
+      } else {
+        ctx.fillStyle = "#5b7bf0";
+        ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(6, 7); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  function loop() {
+    if (phase === "flying") tickThorn();
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- input ----------
+  function toLogical(ev) {
+    const r = canvas.getBoundingClientRect();
+    return { x: (ev.clientX - r.left) * (W / r.width), y: (ev.clientY - r.top) * (H / r.height) };
+  }
+  canvas.addEventListener("pointerdown", (ev) => {
+    canvas.setPointerCapture(ev.pointerId);
+    drag = toLogical(ev);
+    const p = drag;
+    aimAngle = Math.atan2(p.y - LAUNCHER.y, p.x - LAUNCHER.x);
+  });
+  canvas.addEventListener("pointermove", (ev) => {
+    if (!drag) return;
+    const p = toLogical(ev);
+    aimAngle = Math.atan2(p.y - LAUNCHER.y, p.x - LAUNCHER.x);
+  });
+  canvas.addEventListener("pointerup", () => { if (drag) { drag = null; fire(aimAngle); } });
+  window.addEventListener("keydown", (ev) => {
+    if (ev.key === "r" || ev.key === "R") { shots = 0; resetLevel(); }
+    else if (ev.key === "n" || ev.key === "N") setIndex(index + 1);
+    else if (ev.key === "ArrowUp") aimAngle = Math.max(-Math.PI + 0.2, aimAngle - 0.03);
+    else if (ev.key === "ArrowDown") aimAngle = Math.min(-0.05, aimAngle + 0.03);
+    else if (ev.key === " ") { ev.preventDefault(); fire(aimAngle); }
+  });
+
+  // ---------- UI ----------
+  document.getElementById("generate").onclick = () => {
+    const count = Math.max(1, Math.min(500, parseInt(countEl.value, 10) || 20));
+    const seed = Date.now() % 2147483647;
+    save = { seed, createdAt: new Date().toISOString(), levels: buildLevels(count, seed) };
+    persist(save);
+    index = 0; shots = 0;
+    resetLevel(); renderList();
+    statusEl.textContent = `Made ${count} level${count === 1 ? "" : "s"} and saved them in this browser.`;
+  };
+
+  document.getElementById("clear").onclick = () => {
+    try { localStorage.removeItem(KEY); } catch {}
+    save = null; index = 0; phase = "aim"; thorn = null; popped = [];
+    renderList(); dataEl.value = "";
+    statusEl.textContent = "Your saved levels were removed from this browser.";
+  };
+
+  document.getElementById("export").onclick = () => {
+    dataEl.value = save ? JSON.stringify(save) : "";
+    if (save) statusEl.select ? statusEl.select() : null;
+  };
+
+  document.getElementById("import").onclick = () => {
+    try {
+      const parsed = JSON.parse(dataEl.value);
+      if (!parsed || !Array.isArray(parsed.levels) || !parsed.levels.length) throw new Error("no levels");
+      save = parsed; persist(save); index = 0; shots = 0;
+      resetLevel(); renderList();
+      statusEl.textContent = `Imported ${save.levels.length} levels into this browser.`;
+    } catch {
+      statusEl.textContent = "That does not look like exported level data.";
+    }
+  };
+
+  // small read-only surface, handy for debugging from the console
+  window.thornyView = {
+    get state() { return { save, index, phase, shots, aimAngle, popped, level: currentLevel() }; },
+    fire: (deg) => fire((deg * Math.PI) / 180),
+    next: () => setIndex(index + 1),
+    restart: () => { shots = 0; resetLevel(); },
+  };
+
+  renderList();
+  resetLevel();
+  loop();
+})();
+</script>
+<script type="module">
+  import { applyUi } from "./scripts/fan-ui.js";
+  applyUi(document).catch((err) => console.error(err));
+</script>
+</body>
+</html>
