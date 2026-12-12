@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TSM Games</title>
+<meta name="claude:search" content="TSM Games is a browser game hub with a dark starry background, floating pill bars, a search box and a category dropdown. Games show as rounded tiles and open in a play screen. Similar to an arcade or unblocked games site.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap">
+<style>
+:root{
+  --bg:#0a0a0b; --pill:rgba(255,255,255,.07); --pill-line:rgba(255,255,255,.12);
+  --text:#f4f4f6; --muted:#9a9aa6; --accent:#7ee0a8;
+  --font:"Quicksand",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--text);font:600 16px/1.4 var(--font);
+  padding:96px 20px calc(110px + env(safe-area-inset-bottom,0px));padding-top:calc(96px + env(safe-area-inset-top,0px))}
+canvas#stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.layer{position:relative;z-index:1}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+button,select,input{font:inherit;color:inherit}
+
+.pillbar{position:fixed;left:50%;transform:translateX(-50%);width:min(600px,calc(100% - 24px));z-index:5;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;
+  background:rgba(22,22,24,.82);border:1px solid var(--pill-line);border-radius:20px;backdrop-filter:blur(10px)}
+.top{top:calc(8px + env(safe-area-inset-top,0px))}
+.bottom{bottom:calc(10px + env(safe-area-inset-bottom,0px));font-size:13px}
+.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--accent);
+  color:#0b2b1a;font-weight:700;font-size:15px;text-decoration:none}
+.icons{display:flex;gap:6px}
+.ib{width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:12px;background:transparent;cursor:pointer;color:var(--text)}
+.ib:hover{background:var(--pill)}
+.ib svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.home{max-width:900px;margin:0 auto;text-align:center}
+h1{font-weight:700;font-size:clamp(30px,5vw,40px);margin:40px 0 28px;letter-spacing:.2px}
+.search{display:block;width:min(420px,100%);margin:0 auto;padding:16px 24px;text-align:center;
+  background:rgba(255,255,255,.04);border:2px solid var(--pill-line);border-radius:999px;font-size:17px}
+.search::placeholder{color:var(--muted)}
+.search:focus{outline:none;border-color:var(--accent)}
+.cat{display:block;margin:10px auto 0;padding:8px 16px;background:rgba(255,255,255,.04);border:1px solid var(--pill-line);
+  border-radius:14px;font-size:14px;cursor:pointer}
+.cat option{background:#18181b}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:22px 16px;margin:44px auto 0;justify-items:center}
+.tile{background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;max-width:130px}
+.icon{width:96px;height:96px;border-radius:22px;display:grid;place-items:center;font-weight:700;font-size:34px;
+  color:rgba(255,255,255,.95);background-size:cover;background-position:center;transition:transform .15s}
+.tile:hover .icon{transform:scale(1.07)}
+.tile span{font-size:14px;color:var(--text);overflow-wrap:anywhere}
+.empty{grid-column:1/-1;color:var(--muted);padding:30px 0}
+
+#player{display:none;max-width:1000px;margin:0 auto}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.bar h2{flex:1 1 auto;font-size:22px}
+.btn{padding:10px 16px;border-radius:12px;border:1px solid var(--pill-line);background:var(--pill);cursor:pointer;
+  font-size:14px;text-decoration:none;color:var(--text)}
+.btn:hover{background:rgba(255,255,255,.12)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#0b2b1a}
+.frame{background:#000;border-radius:16px;overflow:hidden;aspect-ratio:16/9;width:100%;border:1px solid var(--pill-line)}
+.frame iframe{width:100%;height:100%;border:0;display:block}
+.note{color:var(--muted);font-size:14px;margin-top:12px}
+@media (prefers-reduced-motion:reduce){.icon{transition:none}.tile:hover .icon{transform:none}}
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+
+<nav class="pillbar top layer" aria-label="Main">
+  <a class="mark" href="#" id="home" aria-label="TSM Games home">T</a>
+  <div class="icons">
+    <button class="ib" id="gamesBtn" aria-label="All games" title="All games">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>
+    </button>
+    <button class="ib" id="randBtn" aria-label="Play a random game" title="Random game">
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="8.5" cy="8.5" r=".8"/><circle cx="15.5" cy="15.5" r=".8"/><circle cx="12" cy="12" r=".8"/></svg>
+    </button>
+  </div>
+</nav>
+
+<main class="layer">
+  <section class="home" id="browse">
+    <h1>tsm games</h1>
+    <input class="search" id="q" type="search" placeholder="search games…" aria-label="Search games" autocomplete="off">
+    <select class="cat" id="cat" aria-label="Category"></select>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="player" aria-live="polite">
+    <div class="bar">
+      <button class="btn" id="back">Back to games</button>
+      <h2 id="ptitle"></h2>
+      <a class="btn" id="newtab" target="_blank" rel="noopener">Open in new tab</a>
+      <button class="btn primary" id="full">Fullscreen</button>
+    </div>
+    <div class="frame" id="frame"></div>
+    <p class="note">Game not loading? Some sites block embedding. Use “Open in new tab”.</p>
+  </section>
+</main>
+
+<div class="pillbar bottom layer">
+  <span id="count"></span>
+  <div class="icons">
+    <button class="ib" id="starBtn" aria-label="Turn stars on or off" aria-pressed="true" title="Stars on or off">
+      <svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+/* ============ EDIT YOUR GAMES HERE ============
+   title:    name shown under the tile
+   url:      link to the game (a file in your site, or a full https:// link)
+   category: any word you like; the dropdown is built from these
+   image:    optional picture path or URL (leave "" for a colored letter tile)
+*/
+const GAMES = [
+  { title: "Slope",             url: "slope/index.html",                 category: "Arcade",     image: "thumbs/slope.jpg" },
+  { title: "Snow Rider 3D",     url: "snow-rider-3d/index.html",         category: "Arcade",     image: "thumbs/snow-rider-3d.jpg" },
+  { title: "Retro Bowl",        url: "retro-bowl/index.html",            category: "Sports",     image: "thumbs/retro-bowl.jpg" },
+  { title: "Cookie Clicker",    url: "cookie-clicker/index.html",        category: "Idle",       image: "thumbs/cookie-clicker.jpg" },
+  { title: "Minecraft",         url: "minecraft/eaglercraft.index.html", category: "Sandbox",    image: "thumbs/minecraft.jpg" },
+  { title: "Thorns & Balloons", url: "thorns-and-balloons/index.html",   category: "Arcade",     image: "thumbs/thorns-and-balloons.jpg" },
+  { title: "Drift Boss",        url: "drift-boss/index.html",            category: "Arcade",     image: "thumbs/drift-boss.jpg" },
+  { title: "Learn 2 Fly",       url: "learn-2-fly/index.html",           category: "Arcade",     image: "thumbs/learn-2-fly.jpg" },
+  { title: "BitLife",           url: "bitlife/index.html",               category: "Simulation", image: "thumbs/bitlife.jpg" }
+];
+/* ============================================= */
+
+const $ = id => document.getElementById(id);
+const grid = $("grid"), q = $("q"), catSel = $("cat");
+const tints = ["#d9577a","#3f9fd0","#4fc387","#e89445","#8f66e6","#e8664a","#2fb5b0"];
+const tint = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return tints[h % tints.length]; };
+
+function buildCats(){
+  const cats = ["all categories", ...new Set(GAMES.map(g => g.category).filter(Boolean))];
+  catSel.innerHTML = "";
+  cats.forEach((c, i) => { const o = document.createElement("option"); o.value = i ? c : ""; o.textContent = c; catSel.appendChild(o); });
+}
+
+function render(){
+  const term = q.value.trim().toLowerCase(), cat = catSel.value;
+  const list = GAMES.map((g, i) => ({ g, i })).filter(({ g }) =>
+    (!cat || g.category === cat) && g.title.toLowerCase().includes(term));
+  grid.innerHTML = "";
+  $("count").textContent = GAMES.length + " games";
+  if (!list.length){ grid.innerHTML = '<p class="empty">No games match. Try a different search or category.</p>'; return; }
+  list.forEach(({ g, i }) => {
+    const b = document.createElement("button");
+    b.className = "tile";
+    const ic = document.createElement("div");
+    ic.className = "icon";
+    if (g.image) ic.style.backgroundImage = `url("${g.image}")`;
+    else { ic.style.background = tint(g.title); ic.textContent = g.title.charAt(0).toUpperCase(); }
+    const s = document.createElement("span"); s.textContent = g.title;
+    b.append(ic, s);
+    b.onclick = () => { location.hash = "play-" + i; };
+    grid.appendChild(b);
+  });
+}
+
+function route(){
+  const m = location.hash.match(/^#play-(\d+)$/);
+  const g = m && GAMES[+m[1]];
+  $("browse").style.display = g ? "none" : "";
+  $("player").style.display = g ? "block" : "none";
+  $("frame").innerHTML = "";
+  if (g){
+    $("ptitle").textContent = g.title;
+    $("newtab").href = g.url;
+    const f = document.createElement("iframe");
+    f.src = g.url; f.title = g.title; f.allow = "fullscreen; gamepad; autoplay"; f.allowFullscreen = true;
+    $("frame").appendChild(f);
+    document.title = g.title + " | TSM Games";
+  } else document.title = "TSM Games";
+  window.scrollTo(0, 0);
+}
+
+$("back").onclick = () => { location.hash = ""; };
+$("home").onclick = e => { e.preventDefault(); location.hash = ""; q.value = ""; catSel.value = ""; render(); };
+$("gamesBtn").onclick = () => { location.hash = ""; grid.scrollIntoView({ behavior: "smooth" }); };
+$("randBtn").onclick = () => { location.hash = "play-" + Math.floor(Math.random() * GAMES.length); };
+$("full").onclick = () => { const f = $("frame"); (f.requestFullscreen || f.webkitRequestFullscreen || function(){}).call(f); };
+q.addEventListener("input", render);
+catSel.addEventListener("change", render);
+window.addEventListener("hashchange", route);
+
+/* starfield */
+const cv = $("stars"), cx = cv.getContext("2d");
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let stars = [], on = true, W = 0, H = 0;
+function sizeStars(){
+  const d = window.devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight;
+  cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
+  stars = Array.from({ length: Math.round(W * H / 9000) }, () => ({
+    x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.4 + .4, v: Math.random() * .12 + .03,
+    a: Math.random() * .6 + .3 }));
+  draw();
+}
+function draw(){
+  cx.clearRect(0, 0, W, H);
+  if (!on) return;
+  for (const s of stars){
+    cx.globalAlpha = s.a; cx.fillStyle = "#ffe9c9";
+    cx.beginPath(); cx.arc(s.x, s.y, s.r, 0, 6.283); cx.fill();
+  }
+}
+function tick(){
+  if (on && !still){
+    for (const s of stars){ s.y -= s.v; if (s.y < -2){ s.y = H + 2; s.x = Math.random() * W; } }
+    draw();
+  }
+  requestAnimationFrame(tick);
+}
+$("starBtn").onclick = e => { on = !on; e.currentTarget.setAttribute("aria-pressed", on); draw(); };
+addEventListener("resize", sizeStars);
+
+buildCats(); render(); route(); sizeStars(); tick();
+</script>
+</body>
+</html>
