@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <!-- base must come first: every relative URL below resolves against it -->
+  <base href="https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@ae6706e5224c55594c491edfc7f5ad541e2ea02b/baseball%20bros/">
+
+  <title>BASEBALL BROS! | Official Site</title>
+  <meta id="viewport" name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="description" content="Online multiplayer baseball! Strikeouts, steals, and grand slams! Hit Nukes!">
+  <meta name="keywords" content="Baseball, Play, Free, Online, Multiplayer, Games, IO, Sports, Scrolling, Friends">
+  <meta name="author" content="Blue Wizard Digital">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Baseball Bros">
+  <meta property="og:description" content="Online multiplayer baseball! Hit home runs, steal bases, strike out the side!">
+
+  <link rel="shortcut icon" type="image/png" href="./favicon.png">
+  <link rel="manifest" href="manifest.json">
+
+  <!-- Open the CDN connection now so the scripts below start downloading sooner -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+
+  <style>
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+      color: orange;
+    }
+
+    body::-webkit-scrollbar {
+      width: 0;
+    }
+
+    #openfl-content {
+      width: 100%;
+      height: 100%;
+      background: #000;
+    }
+
+    /* Loading screen (the game removes/hides #loading itself) */
+    #loading {
+      position: absolute;
+      z-index: 15;
+      top: 60%;
+      left: 50%;
+      transform: translate(-50%, 0);
+      background: #000;
+      text-align: center;
+    }
+
+    /* Info section under the game */
+    #more {
+      display: flex;
+      justify-content: space-between;
+      padding: 40px;
+      background-color: #1a1a1a;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
+
+    .info-box {
+      width: 48%;
+      padding: 20px;
+      background-color: #222;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    h3 {
+      margin-bottom: 15px;
+      font-size: 24px;
+      color: #ffa500;
+    }
+
+    p,
+    b {
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    p {
+      margin-bottom: 10px;
+    }
+
+    b {
+      color: #ffd700;
+    }
+
+    a:link,
+    a:visited,
+    a:hover,
+    a:active {
+      color: #ffd700;
+    }
+
+    footer {
+      margin-top: 40px;
+      padding: 20px 0;
+      background-color: #000;
+      border: 0;
+      color: #ccc;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      text-align: center;
+    }
+
+    /* Bug report form */
+    .feedback-form {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 50vw;
+      height: 50vh;
+      padding: 20px;
+      background-color: #2A6DB0;
+      border: 4px solid #FF0000;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+      color: #fff;
+      text-align: center;
+    }
+
+    .feedback-form h3 {
+      margin-bottom: 20px;
+      font-size: 24px;
+      color: #fff;
+      text-shadow: 2px 2px #000;
+    }
+
+    .feedback-form textarea {
+      box-sizing: border-box;
+      width: calc(100% - 20px);
+      height: 50%;
+      margin-bottom: 10px;
+      padding: 10px;
+      background-color: #000;
+      border: 3px solid #000;
+      color: #fff;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 16px;
+      resize: none;
+    }
+
+    .feedback-form button {
+      width: 100%;
+      padding: 12px;
+      background-color: #FFD700;
+      border: 3px solid #FF0000;
+      border-radius: 0;
+      color: #000;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 18px;
+      text-shadow: 1px 1px #000;
+      cursor: pointer;
+    }
+
+    .feedback-form button:hover {
+      background-color: #FFB800;
+      color: #fff;
+    }
+  </style>
+
+  <!--
+    Scripts are deferred: the page (and the loading screen) paints right away
+    while these download in parallel. Deferred scripts run in order, after the
+    HTML is parsed and before DOMContentLoaded, so the game still starts after
+    Firebase is ready.
+  -->
+  <script defer src="firebase-app.js"></script>
+  <script defer src="firebase-auth.js"></script>
+  <script defer src="firebase-firestore.js"></script>
+  <script defer src="./BaseballBros.js?th=76"></script>
+
+  <!-- Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-D67EBFNGR6"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+
+    function gtag() {
+      dataLayer.push(arguments);
+    }
+    gtag('js', new Date());
+
+    if (location.hostname != "localhost") {
+      gtag('config', 'G-D67EBFNGR6', {
+        cookie_flags: 'secure;samesite=none'
+      });
+    }
+  </script>
+
+  <script>
+    // Block page scroll on touch, and keep the keys the game uses from scrolling the page
+    window.addEventListener("touchmove", function (event) {
+      event.preventDefault();
+    }, {
+      capture: false,
+      passive: false
+    });
+
+    if (typeof window.devicePixelRatio != 'undefined' && window.devicePixelRatio > 2) {
+      document.getElementById("viewport").setAttribute(
+        'content',
+        'width=device-width, initial-scale=' + (2 / window.devicePixelRatio) + ', user-scalable=no'
+      );
+    }
+
+    window.addEventListener('keydown', function (e) {
+      if ((e.keyCode == 32 || e.keyCode == 38 || e.keyCode == 40 || e.keyCode == 9) && e.target == document.body) {
+        e.preventDefault();
+      }
+    });
+
+    var aCo = 'US';
+  </script>
+
+  <!--
+    Ad hooks. The game still calls these, so they stay defined, but no ad
+    network is loaded any more. The "done" callbacks fire immediately so the
+    game never waits on an ad.
+  -->
+  <script>
+    function LoadVideo() {}
+
+    function ShowVideo() {
+      Main.DoneVideoAd(true);
+    }
+
+    function ShowAdBreak() {
+      Main.DoneInterstitialAd(true);
+    }
+
+    function ShowAd1() {}
+    function ShowAd2() {}
+    function ShowAd3() {}
+    function ShowAd4() {}
+    function ShowAd6() {}
+    function ShowAd7() {}
+    function ShowAd8() {}
+    function ShowAd9() {}
+  </script>
+
+  <!-- Firebase (login + cloud saves). Declared now, initialised in start() once the SDK has loaded. -->
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBuzj8XEP7-5kOFFhyuxylQ6P0B2G_ogsM",
+      authDomain: "baseball-bros-8dd7f.firebaseapp.com",
+      projectId: "baseball-bros-8dd7f",
+      storageBucket: "baseball-bros-8dd7f.firebasestorage.app",
+      messagingSenderId: "618024516218",
+      appId: "1:618024516218:web:11efff2d4b092aefaf99c3"
+    };
+
+    var auth = null;
+    var db = null;
+    var userData = "";
+
+    function triggerSignIn() {
+      if (!auth) return;
+      var provider = new firebase.auth.GoogleAuthProvider();
+      auth.signInWithPopup(provider);
+    }
+
+    function saveGameData(gameData) {
+      console.log('saving gamedata:' + gameData);
+      userData = gameData;
+      if (!auth || !auth.currentUser) return;
+      db.collection('users').doc(auth.currentUser.uid).set({
+        gameData: gameData
+      }).then(function () {
+        console.log('Game data saved');
+      }).catch(function (error) {
+        console.error('Error saving game data:', error);
+      });
+    }
+
+    function loadGameData() {
+      return userData;
+    }
+
+    function loadGameDataAsync() {
+      db.collection('users').doc(auth.currentUser.uid).get().then(function (doc) {
+        if (doc.exists) {
+          userData = doc.data().gameData;
+          console.log('Game data:', doc.data().gameData);
+          if (typeof Main != "undefined") {
+            Main.LoadDataComplete();
+          }
+        } else {
+          console.log('No such document!');
+        }
+      }).catch(function (error) {
+        console.error('Error loading game data:', error);
+      });
+    }
+
+    function signOut() {
+      if (!auth) return;
+      auth.signOut().then(function () {
+        Main.SignOutComplete();
+        console.log('signed out');
+      });
+    }
+
+    function isUserLoggedIn() {
+      return auth !== null && auth.currentUser !== null;
+    }
+
+    function initFirebase() {
+      if (typeof firebase === 'undefined') {
+        console.warn('Firebase SDK did not load; continuing without cloud saves.');
+        return;
+      }
+      firebase.initializeApp(firebaseConfig);
+      auth = firebase.auth();
+      db = firebase.firestore();
+
+      auth.onAuthStateChanged(function (user) {
+        if (user) {
+          loadGameDataAsync();
+          SendEvent('event', 'sign_in');
+          console.log('user signed in');
+        } else {
+          console.log('No user signed in');
+          SendEvent('event', 'sign_out');
+        }
+      });
+    }
+  </script>
+</head>
+
+<body style="overflow: hidden;">
+  <noscript>Enable JavaScript bro!</noscript>
+
+  <!-- Strip "www." from the address, carrying saved data across via POST -->
+  <script>
+    var url = window.location.href;
+    if (url.includes("www.")) {
+      url = url.replace("www.", "");
+
+      var f = document.createElement('form');
+      f.action = url;
+      f.method = 'POST';
+      var i = document.createElement('input');
+      i.type = 'hidden';
+      i.name = 'FGlobals';
+      i.value = localStorage.getItem("/:Globals");
+      f.appendChild(i);
+
+      document.body.appendChild(f);
+      f.submit();
+    } else {
+      var aPost = "";
+      var aStorage = localStorage.getItem("/:Globals");
+      var aLen = 0;
+      if (aStorage != null && aStorage.length > 0) {
+        aLen = aStorage.length;
+      }
+      if (aPost.length > aLen) localStorage.setItem("/:Globals", aPost);
+      if (aPost.length > 0 && aPost.length == aLen) localStorage.setItem("/:Globals", aPost);
+    }
+  </script>
+
+  <div id="loading">
+    <img src="assets/loading4.png" alt=""><br>
+    <img src="assets/fbro.png" alt="">
+    <img src="assets/bbbro.png" alt="">
+    <img src="assets/sbro.png" alt="">
+    <img src="assets/wbro.png" alt="">
+    <img src="assets/kbro.png" alt="">
+    <img src="assets/bbro.png" alt="">
+  </div>
+
+  <div id="game2" style="width: 100%; height: 100%;">
+    <div id="openfl-content" onblur="window.focus(); window.scrollTo(0, 0);" style="width: 100%; float: left;"></div>
+
+    <div id="preroll" style="width: 960px; height: 540px; display: none; position: absolute; top: 50%; left: 50%; z-index: 100; transform: translate(-50%, -50%);"></div>
+
+    <div class="feedback-form" id="feedbackForm" style="display: none;">
+      <h3>Report a Bug/Glitch</h3>
+      <textarea id="feedback" placeholder="Describe the bug or glitch with a lot of details, like how to make the glitch happen and anything else whether it seems useful or not..."></textarea>
+      <textarea id="email" placeholder="Email address (optional)" style="height: 50px;"></textarea>
+      <textarea id="discord" placeholder="Discord ID (optional)" style="height: 50px;"></textarea>
+      <button onclick="sendFeedback()" id="submitBtn">Submit Feedback</button>
+      <br><br>
+      <button onclick="document.getElementById('feedbackForm').style.display = 'none'" id="cancelBtn">Cancel</button>
+      <p id="responseMsg"></p>
+    </div>
+
+    <script>
+      function getOSFromUserAgent() {
+        const userAgent = navigator.userAgent;
+        const platform = navigator.platform;
+
+        if (/Windows NT/i.test(userAgent)) return 'Windows';
+        if (/Mac OS X/i.test(userAgent)) return 'macOS';
+        if (/Linux/i.test(userAgent)) return 'Linux';
+        if (/Android/i.test(userAgent)) return 'Android';
+        if (/iPhone|iPad|iPod/i.test(userAgent)) return 'iOS';
+        if (/CrOS/i.test(userAgent)) return 'Chrome OS';
+
+        return platform || 'Unknown';
+      }
+
+      async function sendFeedback() {
+        var feedback = '*' + document.getElementById("feedback").value.trim() + '*';
+        var email = document.getElementById("email").value.trim();
+        var discord = document.getElementById("discord").value.trim();
+        const screenResolution = `${window.screen.width}x${window.screen.height}`;
+        const windowResolution = `${window.innerWidth}x${window.innerHeight}`;
+        var aOS = getOSFromUserAgent();
+        var aCity = 'Unknown';
+        const hostname = window.location.hostname;
+        const gpu = (() => {
+          const canvas = document.createElement('canvas');
+          const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+          const debugInfo = gl?.getExtension('WEBGL_debug_renderer_info');
+          const gpuInfo = debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : 'Unknown';
+          canvas.remove();
+          return gpuInfo;
+        })();
+
+        feedback = feedback + '\nDomain: ' + hostname;
+        feedback = feedback + ', OS: ' + aOS;
+        feedback = feedback + ', Screen res: ' + screenResolution;
+        feedback = feedback + ', Window res: ' + windowResolution;
+        feedback = feedback + ', GPU: ' + gpu;
+        feedback = feedback + ', City: ' + aCity;
+        feedback = feedback + ', Email: ' + email;
+        feedback = feedback + ', Discord: ' + discord;
+
+        const responseMsg = document.getElementById("responseMsg");
+        const submitBtn = document.getElementById("submitBtn");
+
+        submitBtn.disabled = true;
+        responseMsg.textContent = "Submitting...";
+
+        try {
+          const response = await fetch("sendFeedback.php", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: new URLSearchParams({
+              feedback: feedback
+            })
+          });
+
+          const result = await response.json();
+
+          document.getElementById("feedbackForm").style.display = "none";
+          alert(result.message);
+        } catch (error) {
+          document.getElementById("feedbackForm").style.display = "none";
+          alert("Error submitting feedback. Please try again.");
+        }
+
+        submitBtn.disabled = false;
+      }
+    </script>
+  </div>
+
+  <br>
+
+  <div tabindex="-1" id="more">
+    <div class="info-box">
+      <h3>About Baseball Bros</h3>
+      <p>Baseball Bros is a simple, fast-paced baseball game that's easy to learn and has lots of crazy hijinks! With online multiplayer gameplay, franchise mode, fun pitching, and so much more!</p>
+      <p>Controls: Use either the arrow keys or WASD to control your bro. Space bar will throw a the ball, dive, slide, or change directions when you're running the bases.</p>
+      <p>Be sure to follow us on social media for the latest updates and info!</p>
+      <br>
+      <h3>Changelog (3/13/2024)</h3>
+      <p>Fixed another glitch where the game ends to early if the home team scores on their last at bat while still losing.</p>
+      <p>Made cpu players better at catching fly balls. Should make it more difficult in 1p games.</p>
+      <p>Updated theme song.</p>
+      <p>Fixed more innings glitches.</p>
+      <p>Fixed glitch where home team wouldn't get their fair at bat in extra innings.</p>
+      <p>Improved virtual controller on iPads and pnones.</p>
+    </div>
+
+    <div class="info-box">
+      <h3>FAQ</h3>
+      <b>Why isn't the game loading?</b>
+      <p>You should check your internet connection and make sure our site isn't blocked. Also, disable all ad blockers.</p>
+      <b>How do I play?</b>
+      <p>Use your arrow keys and space bar! The rest is easy- pick your play and go!</p>
+      <b>Which browser should I use?</b>
+      <p>You should use Chrome. It is the only browser guaranteed to work. Baseball Bros has also been tested to work on Firefox and Safari, but not guaranteed.</p>
+      <b>Are there more Bros games?</b>
+      <p>Yes! Check out <a tabindex="-1" href="https://footballbros.io">Football Bros</a>, <a tabindex="-1" href="https://basketbros.io">Basket Bros</a>, <a tabindex="-1" href="https://soccerbros.gg">Soccer Bros</a> and <a tabindex="-1" href="https://wrestlebros.io">Wrestle Bros</a>. Also be sure to check out <a tabindex="-1" href="https://freegames.io" target="_blank">Web games at FreeGames.io</a></p>
+      <b>Do you have a favorite team?</b>
+      <p>Yes, but we're not saying which one. Drop us an e-mail if you think you know.</p>
+      <b>I'm blocked, where else can i play?</b>
+      <p>Check here, these links work for all the bros games: <a href="https://sites.google.com/bluewizard.com/basket-bros-unblocked">Baseball Bros Unblocked</a></p>
+    </div>
+  </div>
+
+  <footer id="footer" tabindex="-1">
+    <div tabindex="-1" class="footer-links">
+      <a tabindex="-1" href="https://bluewizard.com">Copyright 2024 Blue Wizard Digital</a> |
+      <a tabindex="-1" href="https://bluewizard.com/terms/">Terms of Service</a> |
+      <a tabindex="-1" href="https://bluewizard.com/privacypolicy/">Privacy Policy</a>
+    </div>
+  </footer>
+
+  <script>
+    // Analytics events
+    function SendEvent(theEvent, theAction, theParms = '') {
+      if (theParms == '') {
+        gtag(theEvent, theAction);
+      } else {
+        gtag(theEvent, theAction, theParms);
+      }
+    }
+
+    // Hooks the game calls (no-ops when the SDK they belong to isn't present)
+    function SetCGInviteLink() {
+      if (typeof gCrazySDK !== 'undefined') {
+        var meta = document.getElementById("cglink");
+        var aCGLink = gCrazySDK.inviteLink({
+          roomId: meta.value.slice(-8)
+        });
+        meta.value = aCGLink;
+        meta.select();
+        document.execCommand('Copy');
+        console.log("COPIED CG URL");
+      }
+    }
+
+    function EmailSignup() {
+      if (document.getElementById("signup") || document.getElementById("deleteme")) return;
+      const iframe = document.createElement("iframe");
+      iframe.style.width = "550px";
+      iframe.style.height = (window.innerHeight - 100) + "px";
+      iframe.style.position = "absolute";
+      iframe.style.top = "50px";
+      iframe.style.left = "50%";
+      iframe.style.marginLeft = "-225px";
+      iframe.style.maxWidth = "100%";
+      iframe.setAttribute("id", "signup");
+      document.body.appendChild(iframe);
+    }
+
+    function GamePlayStart() {
+      if (typeof gCrazySDK !== 'undefined') {
+        console.log("GamePlayStart");
+        gCrazySDK.gameplayStart();
+      }
+    }
+
+    function GamePlayStop() {
+      if (typeof gCrazySDK !== 'undefined') {
+        console.log("GamePlayStop");
+        gCrazySDK.gameplayStop();
+      }
+    }
+
+    function HappyTime() {
+      if (typeof gCrazySDK !== 'undefined') {
+        console.log("happytime");
+        gCrazySDK.happytime();
+      }
+    }
+
+    var scrollerMessage = " WELCOME TO BASEBALL BROS! ARE YOU READY TO HIT SOME NUKES? WE'RE STILL MAKING ADJUSTMENTS- YOU CAN CHECK THE BOTTOM OF THE PAGE FOR THE LATEST CHANGES! IF YOU HAVE A GLITCH OR FEEDBACK, YOU CAN EMAIL INFO@BLUEWIZARD.COM!!! ";
+
+    // Let the mouse wheel scroll the page even while over the game
+    function doScroll(event) {
+      window.scroll(0, window.scrollY + event.deltaY);
+    }
+
+    const gameElement = document.getElementById("openfl-content");
+    gameElement.addEventListener("wheel", doScroll);
+    document.getElementById("more").addEventListener("wheel", doScroll);
+
+    // Keep keyboard focus on the game, not on stray iframes (event-driven, no polling)
+    document.addEventListener("focusin", function (e) {
+      if (e.target.tagName == "IFRAME") {
+        e.target.blur();
+        gameElement.focus();
+      }
+    });
+
+    function keepFocus() {
+      gameElement.focus();
+    }
+    gameElement.addEventListener("blur", keepFocus);
+    gameElement.addEventListener("focusout", keepFocus);
+
+    // Start everything once the deferred scripts (Firebase SDK + game) have run
+    function start() {
+      initFirebase();
+      lime.embed("BaseballBros", "openfl-content", 0, 0, {
+        parameters: {}
+      });
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", start);
+    } else {
+      start();
+    }
+  </script>
+</body>
+
+</html>
