@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AR Hand Slicer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts for Arcade UI -->
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
+    
+    <!-- MediaPipe Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <style>
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #111; font-family: 'Bangers', 'Segoe UI', cursive, sans-serif; letter-spacing: 1px; }
+        #game-container { position: relative; width: 100%; height: 100%; }
+        #webcam-video { display: none; } /* Hidden, we draw it to canvas */
+        #game-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; object-fit: cover; }
+        
+        .ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 20; pointer-events: none; }
+        .interactive { pointer-events: auto; }
+        
+        /* Neon text effect */
+        .neon-text {
+            color: #fff;
+            text-shadow: 0 0 5px #fff, 0 0 10px #fff, 0 0 20px #0ff, 0 0 40px #0ff, 0 0 80px #0ff;
+        }
+        .neon-text-red {
+            color: #fff;
+            text-shadow: 0 0 5px #fff, 0 0 10px #fff, 0 0 20px #f00, 0 0 40px #f00, 0 0 80px #f00;
+        }
+
+        #loading-screen { backdrop-filter: blur(10px); background: rgba(0,0,0,0.8); transition: opacity 0.5s ease; }
+        .loader {
+            border: 8px solid rgba(255,255,255,0.1);
+            border-left-color: #0ff;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .floating { animation: float 3s ease-in-out infinite; }
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .strike-x { color: #555; font-size: 2.5rem; margin: 0 5px; font-weight: bold; transition: all 0.3s; }
+        .strike-x.active { color: #f00; text-shadow: 0 0 15px #f00; transform: scale(1.2); }
+        
+        @keyframes popInOut {
+            0% { transform: scale(0.5); opacity: 0; }
+            50% { transform: scale(1.5); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <video id="webcam-video" autoplay playsinline muted></video>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- UI Overlay -->
+    <div class="ui-layer flex flex-col justify-between p-6">
+        <div class="flex justify-between items-start w-full">
+            <div class="flex flex-col drop-shadow-lg bg-black/30 p-4 rounded-2xl backdrop-blur-sm">
+                <div id="score-display" class="text-5xl font-black neon-text hidden">Score: 0</div>
+                <div id="highscore-display" class="text-3xl font-black text-yellow-400 hidden mt-1">Best: 0</div>
+            </div>
+            <div class="flex flex-col items-end gap-3">
+                <div class="flex flex-col items-end">
+                    <button id="pause-btn" class="hidden px-6 py-2 bg-gray-900/80 border-2 border-cyan-500 text-cyan-400 font-bold text-2xl rounded-xl hover:bg-gray-800 transition-colors shadow-[0_0_15px_rgba(0,255,255,0.5)] pointer-events-auto backdrop-blur-sm">
+                        II PAUSE
+                    </button>
+                    <span id="gesture-hint" class="text-cyan-300 text-lg mt-1 hidden" style="text-shadow: 0 0 5px #000;">✋ Open Hand to Pause</span>
+                </div>
+                
+                <div id="strikes-display" class="hidden flex bg-black/30 px-4 py-2 rounded-2xl backdrop-blur-sm drop-shadow-lg">
+                    <span class="strike-x" id="strike-1">X</span>
+                    <span class="strike-x" id="strike-2">X</span>
+                    <span class="strike-x" id="strike-3">X</span>
+                </div>
+            </div>
+        </div>
+        <div id="combo-display" class="text-5xl font-bold text-yellow-400 opacity-0 transition-opacity duration-300 text-center w-full" style="text-shadow: 0 0 15px #ca8a04, 0 0 30px #000;">Combo x2!</div>
+    </div>
+
+    <!-- Countdown Screen -->
+    <div id="countdown-display" class="ui-layer hidden flex-col items-center justify-center text-[15rem] font-black neon-text" style="z-index: 30; text-shadow: 0 0 20px #0ff, 0 0 40px #0ff;">
+    </div>
+
+    <!-- Pause Screen -->
+    <div id="pause-screen" class="ui-layer interactive hidden flex-col items-center justify-center" style="background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 40;">
+        <h1 class="text-7xl font-black mb-4 neon-text">PAUSED</h1>
+        <p class="text-cyan-300 text-2xl mb-10 tracking-widest">✋ Open Hand to Resume</p>
+        <button id="resume-btn" class="px-10 py-4 mb-6 bg-cyan-500 hover:bg-cyan-400 text-white font-bold rounded-full text-3xl shadow-[0_0_30px_rgba(0,255,255,0.6)] transition-all transform hover:scale-105">
+            RESUME
+        </button>
+        <button id="quit-btn" class="px-10 py-4 bg-red-600 hover:bg-red-500 text-white font-bold rounded-full text-2xl shadow-[0_0_20px_rgba(255,0,0,0.6)] transition-all transform hover:scale-105">
+            QUIT
+        </button>
+    </div>
+
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="ui-layer interactive flex flex-col items-center justify-center">
+        <div class="loader mb-6"></div>
+        <h1 class="text-5xl font-bold text-white tracking-widest mb-2 neon-text">AR SLICER</h1>
+        <p class="text-gray-300 mb-8 max-w-md text-center text-xl px-4" id="loading-text">Initializing AI Hand Tracking...</p>
+        
+        <button id="start-btn" class="hidden px-10 py-5 bg-cyan-500 hover:bg-cyan-400 text-white font-bold rounded-full text-2xl shadow-[0_0_30px_rgba(0,255,255,0.6)] transition-all transform hover:scale-105">
+            START GAME
+        </button>
+        <p id="cam-error" class="hidden text-red-500 mt-4 text-center px-4 max-w-md font-bold text-lg"></p>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="game-over-screen" class="ui-layer interactive hidden flex-col items-center justify-center" style="background: rgba(0,0,0,0.9); backdrop-filter: blur(8px);">
+        <h1 class="text-8xl font-black mb-4 neon-text-red">GAME OVER</h1>
+        <p class="text-4xl text-white mb-10">Final Score: <span id="final-score" class="font-bold text-cyan-400">0</span></p>
+        <button id="restart-btn" class="px-10 py-5 bg-cyan-500 hover:bg-cyan-400 text-white font-bold rounded-full text-2xl shadow-[0_0_30px_rgba(0,255,255,0.6)] transition-all transform hover:scale-105">
+            PLAY AGAIN
+        </button>
+    </div>
+</div>
+
+<script>
+/**
+ * AR Hand Slicer Game
+ * Advanced AI-driven game using MediaPipe and HTML5 Canvas.
+ */
+
+// --- 1. Audio Synthesizer (Procedural Sound generation) ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+const SoundFX = {
+    playSwish: () => {
+        if(audioCtx.state === 'suspended') return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.1);
+
+        filter.type = 'bandpass';
+        filter.frequency.value = 1000;
+
+        gain.gain.setValueAtTime(0, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.15);
+    },
+    playSplat: () => {
+        if(audioCtx.state === 'suspended') return;
+        const bufferSize = audioCtx.sampleRate * 0.2; 
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1; 
+        
+        const noiseSource = audioCtx.createBufferSource();
+        noiseSource.buffer = buffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 800;
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.8, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+        noiseSource.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noiseSource.start();
+    },
+    playExplosion: () => {
+        if(audioCtx.state === 'suspended') return;
+        const bufferSize = audioCtx.sampleRate * 1.0; 
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        
+        const noiseSource = audioCtx.createBufferSource();
+        noiseSource.buffer = buffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1000, audioCtx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.8);
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1.0);
+        noiseSource.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noiseSource.start();
+    },
+    playBlip: () => {
+        if(audioCtx.state === 'suspended') return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.1);
+    },
+    playGo: () => {
+        if(audioCtx.state === 'suspended') return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.3);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.4);
+    },
+    playDanger: () => {
+        if(audioCtx.state === 'suspended') return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth'; // Harsh, buzzy waveform
+        osc.frequency.setValueAtTime(150, audioCtx.currentTime); // Low pitch
+        osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.4); // Drop lower
+        gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.4);
+    }
+};
+
+// --- 2. Game Setup & Configuration ---
+const videoElement = document.getElementById('webcam-video');
+const canvasElement = document.getElementById('game-canvas');
+const ctx = canvasElement.getContext('2d');
+
+let gameState = 'loading'; // loading, menu, playing, gameover, paused, countdown
+let score = 0;
+let highScore = 0;
+let strikes = 0;
+let comboCount = 0;
+let lastSliceTime = 0;
+
+// Advanced features globals
+let lastKnifeAngle = -Math.PI / 4;
+let splatters = [];
+let floatingTexts = [];
+let screenShake = 0;
+
+// Gesture globals
+let openHandFrames = 0;
+let lastGestureTime = 0;
+let gestureProgress = 0;
+let wristPos = {x: 0, y: 0};
+
+// Game Entities
+let fruits = [];
+let particles = [];
+let cutHalves = [];
+let bladeTrail = []; 
+
+const FRUIT_TYPES = [
+    { emoji: '🍉', imgSrc: 'https://raw.githubusercontent.com/googlefonts/noto-emoji/main/png/512/emoji_u1f349.png', color: '#ff3b3b', radius: 75, points: 10, type: 'fruit' },
+    { emoji: '🥥', imgSrc: 'https://raw.githubusercontent.com/googlefonts/noto-emoji/main/png/512/emoji_u1f965.png', color: '#ffffff', radius: 70, points: 15, type: 'fruit' },
+    { emoji: '🥝', imgSrc: 'https://raw.githubusercontent.com/googlefonts/noto-emoji/main/png/512/emoji_u1f95d.png', color: '#82c91e', radius: 65, points: 20, type: 'fruit' },
+    { emoji: '🍊', imgSrc: 'https://raw.githubusercontent.com/googlefonts/noto-emoji/main/png/512/emoji_u1f34a.png', color: '#fd7e14', radius: 70, points: 10, type: 'fruit' },
+    { emoji: '💣', imgSrc: 'https://raw.githubusercontent.com/googlefonts/noto-emoji/main/png/512/emoji_u1f4a3.png', color: '#222222', radius: 70, points: 0, type: 'bomb' }
+];
+
+// Preload Images
+FRUIT_TYPES.forEach(fruit => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.src = fruit.imgSrc;
+    fruit.img = img;
+});
+
+// --- 3. Responsive Canvas ---
+function resizeCanvas() {
+    canvasElement.width = window.innerWidth;
+    canvasElement.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// --- 4. Game Logic Classes ---
+
+class Entity {
+    constructor(difficultyMult = 1) {
+        // Spawn within safe margins to prevent instantly getting stuck in borders
+        const margin = canvasElement.width * 0.15;
+        this.x = Math.random() * (canvasElement.width - margin * 2) + margin;
+        this.y = canvasElement.height + 100;
+        
+        let speedScale = Math.min(2.5, difficultyMult);
+        
+        this.vx = (Math.random() - 0.5) * (7 * speedScale);
+        this.vy = -(Math.random() * 4 + 14 + (speedScale * 1.5)); 
+        
+        const template = FRUIT_TYPES[Math.floor(Math.random() * FRUIT_TYPES.length)];
+        
+        if (template.type === 'bomb' && Math.random() > (0.05 * speedScale)) {
+            Object.assign(this, FRUIT_TYPES[0]); 
+        } else {
+            Object.assign(this, template);
+        }
+
+        this.rotation = Math.random() * Math.PI * 2;
+        this.angularVelocity = (Math.random() - 0.5) * 0.15; 
+        this.active = true;
+    }
+
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vy += 0.25; // Gravity
+        this.rotation += this.angularVelocity;
+
+        // --- NEW: Screen Boundary Bouncing Fix ---
+        if (this.x - this.radius < 0) {
+            this.x = this.radius; // Push back into bounds
+            this.vx *= -1;        // Reverse velocity
+        } else if (this.x + this.radius > canvasElement.width) {
+            this.x = canvasElement.width - this.radius; 
+            this.vx *= -1;        
+        }
+
+        // Off screen check (bottom)
+        if (this.y > canvasElement.height + 150 && this.vy > 0) {
+            this.active = false;
+            if (this.type === 'fruit' && gameState === 'playing') {
+                registerStrike();
+            }
+        }
+    }
+
+    draw(ctx) {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotation);
+        
+        ctx.shadowColor = this.type === 'bomb' ? 'rgba(255,0,0,0.8)' : 'rgba(0,0,0,0.5)';
+        ctx.shadowBlur = 15;
+        
+        if (this.img && this.img.complete && this.img.naturalWidth > 0) {
+            ctx.drawImage(this.img, -this.radius, -this.radius, this.radius * 2, this.radius * 2);
+        } else {
+            ctx.font = `${this.radius * 2}px Arial`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(this.emoji, 0, 0);
+        }
+        ctx.restore();
+    }
+}
+
+class CutHalf {
+    constructor(parent, side, cutAngle) {
+        this.x = parent.x;
+        this.y = parent.y;
+        this.emoji = parent.emoji;
+        this.img = parent.img; 
+        this.radius = parent.radius;
+        this.rotation = parent.rotation;
+        this.cutAngle = cutAngle;
+        this.side = side; 
+        
+        const speed = 6;
+        const perpAngle = cutAngle + (Math.PI / 2);
+        
+        this.vx = parent.vx + Math.cos(perpAngle) * speed * side;
+        this.vy = parent.vy + Math.sin(perpAngle) * speed * side;
+        this.angularVelocity = parent.angularVelocity + (Math.random() * 0.2 * side);
+        this.active = true;
+        this.opacity = 1;
+    }
+
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vy += 0.3; 
+        this.rotation += this.angularVelocity;
+        this.opacity -= 0.01;
+        
+        // Let cut halves bounce too, just for visual polish!
+        if (this.x - this.radius < 0) { this.x = this.radius; this.vx *= -0.8; }
+        else if (this.x + this.radius > canvasElement.width) { this.x = canvasElement.width - this.radius; this.vx *= -0.8; }
+
+        if (this.opacity <= 0 || this.y > canvasElement.height + 150) this.active = false;
+    }
+
+    draw(ctx) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, this.opacity);
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.cutAngle);
+        ctx.beginPath();
+        if (this.side === 1) ctx.rect(0, -this.radius * 2, this.radius * 2, this.radius * 4); 
+        else ctx.rect(-this.radius * 2, -this.radius * 2, this.radius * 2, this.radius * 4); 
+        ctx.clip();
+        
+        ctx.rotate(this.rotation - this.cutAngle);
+        if (this.img && this.img.complete && this.img.naturalWidth > 0) {
+            ctx.drawImage(this.img, -this.radius, -this.radius, this.radius * 2, this.radius * 2);
+        } else {
+            ctx.font = `${this.radius * 2}px Arial`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(this.emoji, 0, 0);
+        }
+        ctx.restore();
+    }
+}
+
+class Splatter {
+    constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        this.radius = Math.random() * 25 + 10;
+        this.life = 1.0;
+        this.scaleX = Math.random() * 0.5 + 0.5;
+        this.scaleY = Math.random() * 0.5 + 0.5;
+        this.rotation = Math.random() * Math.PI * 2;
+    }
+    draw(ctx) {
+        ctx.save();
+        ctx.globalAlpha = this.life * 0.6; 
+        ctx.fillStyle = this.color;
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotation);
+        ctx.scale(this.scaleX, this.scaleY);
+        ctx.beginPath();
+        ctx.arc(0, 0, this.radius, 0, Math.PI*2);
+        ctx.fill();
+        ctx.restore();
+        this.life -= 0.001; 
+    }
+}
+
+class FloatingText {
+    constructor(x, y, text, color) {
+        this.x = x;
+        this.y = y;
+        this.text = text;
+        this.color = color;
+        this.life = 1.0;
+        this.vy = -3;
+    }
+    update() {
+        this.y += this.vy;
+        this.life -= 0.02;
+    }
+    draw(ctx) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, this.life);
+        ctx.fillStyle = this.color;
+        ctx.font = "bold 60px Bangers";
+        ctx.textAlign = "center";
+        ctx.shadowColor = "#000";
+        ctx.shadowBlur = 10;
+        ctx.fillText(this.text, this.x, this.y);
+        ctx.restore();
+    }
+}
+
+class Particle {
+    constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.vx = (Math.random() - 0.5) * 15;
+        this.vy = (Math.random() - 0.5) * 15;
+        this.radius = Math.random() * 6 + 2;
+        this.color = color;
+        this.life = 1.0;
+        this.decay = Math.random() * 0.03 + 0.015;
+    }
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vy += 0.5; 
+        this.life -= this.decay;
+    }
+    draw(ctx) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, this.life);
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+}
+
+// --- 5. Hand Tracking Logic (MediaPipe) ---
+
+function onHandResults(results) {
+    if (gameState !== 'playing' && gameState !== 'paused') return;
+
+    if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        const landmarks = results.multiHandLandmarks[0];
+        const wrist = landmarks[0];
+        
+        // --- NEW: Gesture Detection (Open Hand to Pause) ---
+        // Helper to check if a finger is extended (Tip is far from Wrist compared to Knuckle)
+        const isExtended = (tipIdx, mcpIdx) => {
+            const dTip = Math.hypot(landmarks[tipIdx].x - wrist.x, landmarks[tipIdx].y - wrist.y);
+            const dMcp = Math.hypot(landmarks[mcpIdx].x - wrist.x, landmarks[mcpIdx].y - wrist.y);
+            return dTip > dMcp * 1.3; 
+        };
+
+        const middleExt = isExtended(12, 9);
+        const ringExt = isExtended(16, 13);
+        const pinkyExt = isExtended(20, 17);
+
+        // Map wrist position for the charging ring UI
+        wristPos = {
+            x: (1 - wrist.x) * canvasElement.width,
+            y: wrist.y * canvasElement.height
+        };
+
+        // If the 3 non-index fingers are extended, it's an "Open Palm / Stop" gesture
+        if (middleExt && ringExt && pinkyExt) {
+            openHandFrames++;
+            gestureProgress = Math.min(openHandFrames / 20, 1); // 20 frames (~1/3 second) to trigger
+            
+            if (openHandFrames >= 20) {
+                const now = Date.now();
+                if (now - lastGestureTime > 2000) { // 2 second cooldown on gesture
+                    if (gameState === 'playing') togglePause();
+                    else if (gameState === 'paused') resumeGame();
+                    lastGestureTime = now;
+                }
+                openHandFrames = 0;
+                gestureProgress = 0;
+            }
+        } else {
+            openHandFrames = 0;
+            gestureProgress = 0;
+        }
+
+        // --- Blade Tracking (Only track blade if NOT pausing) ---
+        if (gameState === 'playing' && gestureProgress === 0) {
+            const indexTip = landmarks[8];
+            const targetX = (1 - indexTip.x) * canvasElement.width;
+            const targetY = indexTip.y * canvasElement.height;
+
+            bladeTrail.push({x: targetX, y: targetY, age: 0});
+            
+            if (bladeTrail.length >= 2) {
+                const p1 = bladeTrail[bladeTrail.length - 2];
+                const p2 = bladeTrail[bladeTrail.length - 1];
+                const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+                if (dist > 50 && Math.random() > 0.7) {
+                    SoundFX.playSwish();
+                }
+            }
+        }
+    } else {
+        gestureProgress = 0;
+        openHandFrames = 0;
+    }
+}
+
+function pointLineDist(px, py, x1, y1, x2, y2) {
+    const A = px - x1, B = py - y1, C = x2 - x1, D = y2 - y1;
+    const dot = A * C + B * D;
+    const len_sq = C * C + D * D;
+    let param = -1;
+    if (len_sq !== 0) param = dot / len_sq;
+
+    let xx, yy;
+    if (param < 0) { xx = x1; yy = y1; } 
+    else if (param > 1) { xx = x2; yy = y2; } 
+    else { xx = x1 + param * C; yy = y1 + param * D; }
+
+    const dx = px - xx, dy = py - yy;
+    return Math.sqrt(dx * dx + dy * dy);
+}
+
+function checkCollisions() {
+    if (bladeTrail.length < 2) return;
+    let cutSomething = false;
+
+    for (let i = fruits.length - 1; i >= 0; i--) {
+        const fruit = fruits[i];
+        if (!fruit.active) continue;
+
+        let isHit = false;
+        let cutAngle = 0;
+
+        for (let j = 1; j < bladeTrail.length; j++) {
+            const p1 = bladeTrail[j - 1];
+            const p2 = bladeTrail[j];
+            
+            const swipeDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+            if (swipeDist < 5) continue; 
+
+            const dist = pointLineDist(fruit.x, fruit.y, p1.x, p1.y, p2.x, p2.y);
+            
+            if (dist < fruit.radius + 20) {
+                isHit = true;
+                cutAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+                break; 
+            }
+        }
+        
+        if (isHit) {
+            fruit.active = false;
+            cutSomething = true;
+            
+            if (fruit.type === 'bomb') {
+                screenShake = 50; 
+                triggerGameOver(true); 
+                return;
+            }
+
+            cutHalves.push(new CutHalf(fruit, 1, cutAngle));
+            cutHalves.push(new CutHalf(fruit, -1, cutAngle));
+
+            for(let p=0; p<15; p++) particles.push(new Particle(fruit.x, fruit.y, fruit.color));
+            for(let s=0; s<3; s++) splatters.push(new Splatter(fruit.x + (Math.random()-0.5)*60, fruit.y + (Math.random()-0.5)*60, fruit.color));
+
+            SoundFX.playSplat();
+            score += fruit.points;
+            if (score > highScore) highScore = score;
+            floatingTexts.push(new FloatingText(fruit.x, fruit.y, "+" + fruit.points, fruit.color));
+            updateUI();
+        }
+    }
+
+    if (cutSomething) {
+        const now = Date.now();
+        if (now - lastSliceTime < 400) {
+            comboCount++;
+            if (comboCount > 1) {
+                showCombo(comboCount);
+                score += (comboCount * 5); 
+                if (score > highScore) highScore = score;
+                const lastTrail = bladeTrail[bladeTrail.length - 1];
+                floatingTexts.push(new FloatingText(lastTrail.x, lastTrail.y - 50, "COMBO +" + (comboCount * 5), "#ca8a04"));
+            }
+        } else {
+            comboCount = 1;
+        }
+        lastSliceTime = now;
+        updateUI();
+    }
+}
+
+
+// --- 6. Game Loop & Rendering ---
+
+let lastSpawnTime = 0;
+let spawnRate = 3000;
+let maxSpawnCount = 1;
+
+function spawnFruits(timestamp) {
+    if (timestamp - lastSpawnTime > spawnRate) {
+        let currentDifficulty = 1 + (score / 150);
+        maxSpawnCount = Math.min(4, 1 + Math.floor(score / 40));
+
+        const count = Math.floor(Math.random() * maxSpawnCount) + 1; 
+        for(let i=0; i<count; i++) fruits.push(new Entity(currentDifficulty));
+        lastSpawnTime = timestamp;
+        
+        if (spawnRate > 800) spawnRate -= 40; 
+    }
+}
+
+function updateUI() {
+    document.getElementById('score-display').innerText = "Score: " + score;
+    document.getElementById('highscore-display').innerText = "Best: " + highScore;
+}
+
+function registerStrike() {
+    strikes++;
+    
+    // Play danger buzzer and vibrate device
+    SoundFX.playDanger();
+    if ("vibrate" in navigator) {
+        // Vibrate pattern: strong buzz, short pause, strong buzz
+        navigator.vibrate([200, 100, 200]);
+    }
+
+    if(strikes <= 3) {
+        document.getElementById(`strike-${strikes}`).classList.add('active');
+    }
+    if (strikes >= 3) {
+        triggerGameOver(false);
+    }
+}
+
+function showCombo(count) {
+    const comboEl = document.getElementById('combo-display');
+    comboEl.innerText = `Combo x${count}!`;
+    comboEl.style.opacity = '1';
+    comboEl.style.transform = 'scale(1.2)';
+    
+    setTimeout(() => {
+        comboEl.style.transform = 'scale(1)';
+        comboEl.style.transition = 'all 0.3s ease';
+    }, 50);
+
+    setTimeout(() => {
+        if (comboCount === count) comboEl.style.opacity = '0';
+    }, 1000);
+}
+
+function triggerGameOver(bombed) {
+    gameState = 'gameover';
+    if (bombed) {
+        SoundFX.playExplosion();
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, canvasElement.width, canvasElement.height);
+    }
+    document.getElementById('final-score').innerText = score;
+    document.getElementById('game-over-screen').classList.remove('hidden');
+    document.getElementById('game-over-screen').classList.add('flex');
+    
+    document.getElementById('score-display').classList.add('hidden');
+    document.getElementById('highscore-display').classList.add('hidden');
+    document.getElementById('strikes-display').classList.add('hidden');
+    document.getElementById('pause-btn').classList.add('hidden');
+    document.getElementById('gesture-hint').classList.add('hidden');
+}
+
+function drawKatana(ctx, x, y, angle) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.scale(0.5, 0.5); // Decrease Katana size
+    
+    ctx.shadowColor = "rgba(0,0,0,0.6)";
+    ctx.shadowBlur = 15;
+    ctx.shadowOffsetX = 10;
+    ctx.shadowOffsetY = 10;
+
+    // Handle
+    ctx.fillStyle = "#1a1a1a";
+    ctx.fillRect(-80, -8, 65, 16);
+    
+    // Red Wrap
+    ctx.strokeStyle = "#990000"; 
+    ctx.lineWidth = 3;
+    for(let i=-75; i<-20; i+=10) {
+        ctx.beginPath(); ctx.moveTo(i, -8); ctx.lineTo(i+8, 8); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(i+8, -8); ctx.lineTo(i, 8); ctx.stroke();
+    }
+
+    // Gold Guard
+    ctx.fillStyle = "#d4af37"; 
+    ctx.fillRect(-15, -18, 10, 36);
+    
+    // Blade
+    const gradient = ctx.createLinearGradient(0, -10, 0, 10);
+    gradient.addColorStop(0, "#cccccc");
+    gradient.addColorStop(0.5, "#ffffff");
+    gradient.addColorStop(1, "#777777");
+    
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.moveTo(-5, -7);
+    ctx.lineTo(160, -5); 
+    ctx.quadraticCurveTo(185, 0, 160, 8); 
+    ctx.lineTo(-5, 8); 
+    ctx.closePath();
+    ctx.fill();
+    
+    ctx.strokeStyle = "rgba(255,255,255,0.9)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-5, 5); ctx.lineTo(150, 4); ctx.stroke();
+    ctx.restore();
+}
+
+function drawBladeTrail(ctx) {
+    if (bladeTrail.length < 1) return;
+
+    if (bladeTrail.length >= 2) {
+        const p1 = bladeTrail[bladeTrail.length - 2];
+        const p2 = bladeTrail[bladeTrail.length - 1];
+        const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        if (dist > 5) lastKnifeAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+    }
+
+    if (bladeTrail.length >= 2) {
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        ctx.beginPath();
+        ctx.moveTo(bladeTrail[0].x, bladeTrail[0].y);
+        for (let i = 1; i < bladeTrail.length; i++) ctx.lineTo(bladeTrail[i].x, bladeTrail[i].y);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+        ctx.lineWidth = 6;
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = "#0ff";
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(bladeTrail[0].x, bladeTrail[0].y);
+        for (let i = 1; i < bladeTrail.length; i++) ctx.lineTo(bladeTrail[i].x, bladeTrail[i].y);
+        ctx.strokeStyle = "rgba(0, 255, 255, 0.4)";
+        ctx.lineWidth = 15;
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    const tip = bladeTrail[bladeTrail.length - 1];
+    drawKatana(ctx, tip.x, tip.y, lastKnifeAngle);
+}
+
+function drawGestureRing(ctx) {
+    if (gestureProgress <= 0) return;
+    
+    ctx.save();
+    ctx.translate(wristPos.x, wristPos.y);
+    
+    // Background track
+    ctx.beginPath();
+    ctx.arc(0, 0, 60, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(0,0,0,0.5)";
+    ctx.lineWidth = 10;
+    ctx.stroke();
+
+    // Charging Arc
+    ctx.beginPath();
+    ctx.arc(0, 0, 60, -Math.PI/2, (-Math.PI/2) + (Math.PI * 2 * gestureProgress));
+    ctx.strokeStyle = "#0ff";
+    ctx.lineWidth = 10;
+    ctx.lineCap = "round";
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = "#0ff";
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+function gameLoop(timestamp) {
+    ctx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+    ctx.save();
+    
+    if (screenShake > 0) {
+        const dx = (Math.random() - 0.5) * screenShake;
+        const dy = (Math.random() - 0.5) * screenShake;
+        ctx.translate(dx, dy);
+        screenShake *= 0.85; 
+        if (screenShake < 0.5) screenShake = 0;
+    }
+
+    if (videoElement.readyState >= 2) { 
+        ctx.save();
+        ctx.scale(-1, 1);
+        ctx.drawImage(videoElement, -canvasElement.width, 0, canvasElement.width, canvasElement.height);
+        ctx.restore();
+    } else {
+        ctx.fillStyle = "#111";
+        ctx.fillRect(0, 0, canvasElement.width, canvasElement.height);
+    }
+
+    splatters = splatters.filter(s => s.life > 0);
+    splatters.forEach(s => s.draw(ctx));
+
+    if (gameState === 'playing') {
+        spawnFruits(timestamp);
+        checkCollisions();
+
+        particles = particles.filter(p => p.life > 0);
+        particles.forEach(p => { p.update(); p.draw(ctx); });
+
+        cutHalves = cutHalves.filter(h => h.active);
+        cutHalves.forEach(h => { h.update(); h.draw(ctx); });
+
+        fruits = fruits.filter(f => f.active);
+        fruits.forEach(f => { f.update(); f.draw(ctx); });
+
+        floatingTexts = floatingTexts.filter(ft => ft.life > 0);
+        floatingTexts.forEach(ft => { ft.update(); ft.draw(ctx); });
+
+        // Draw gesture UI
+        drawGestureRing(ctx);
+
+        drawBladeTrail(ctx);
+        for (let i = 0; i < bladeTrail.length; i++) bladeTrail[i].age++;
+        bladeTrail = bladeTrail.filter(pt => pt.age < 10);
+        
+    } else if (gameState === 'countdown' || gameState === 'paused') {
+        particles.forEach(p => p.draw(ctx));
+        cutHalves.forEach(h => h.draw(ctx));
+        fruits.forEach(f => f.draw(ctx));
+        floatingTexts.forEach(ft => ft.draw(ctx));
+        
+        drawGestureRing(ctx);
+        
+        // Blade fades away slightly while paused if hand is open
+        if (gestureProgress === 0) drawBladeTrail(ctx);
+        
+        for (let i = 0; i < bladeTrail.length; i++) bladeTrail[i].age++;
+        bladeTrail = bladeTrail.filter(pt => pt.age < 10);
+    }
+
+    ctx.restore(); 
+    requestAnimationFrame(gameLoop);
+}
+
+// --- 7. Initialization ---
+
+async function initGame() {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+            video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60, min: 30 } } 
+        });
+        videoElement.srcObject = stream;
+        
+        await new Promise((resolve) => {
+            videoElement.onloadedmetadata = () => { videoElement.play(); resolve(); };
+        });
+
+        const hands = new Hands({locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}` });
+        hands.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.4, minTrackingConfidence: 0.4 });
+        hands.onResults(onHandResults);
+
+        const camera = new Camera(videoElement, {
+            onFrame: async () => { await hands.send({image: videoElement}); },
+            width: 1280, height: 720
+        });
+        await camera.start();
+
+        document.getElementById('loading-text').innerText = "AI Models Loaded! Ready to slice.";
+        document.querySelector('.loader').style.display = 'none';
+        document.getElementById('start-btn').classList.remove('hidden');
+
+    } catch (err) {
+        console.error("Setup Error:", err);
+        document.querySelector('.loader').style.display = 'none';
+        const errEl = document.getElementById('cam-error');
+        errEl.innerText = "Camera access denied or AI failed to load. Please allow permissions and reload.";
+        errEl.classList.remove('hidden');
+    }
+}
+
+async function runCountdown(callback) {
+    gameState = 'countdown';
+    const cd = document.getElementById('countdown-display');
+    cd.classList.remove('hidden');
+    cd.classList.add('flex');
+
+    const texts = ["3", "2", "1", "GO!"];
+    for (let i = 0; i < texts.length; i++) {
+        cd.innerText = texts[i];
+        cd.style.animation = 'none';
+        cd.offsetHeight; 
+        cd.style.animation = 'popInOut 1s ease-in-out';
+        
+        if (i < 3) SoundFX.playBlip(); else SoundFX.playGo();
+        await new Promise(r => setTimeout(r, 1000));
+    }
+    
+    cd.classList.add('hidden');
+    cd.classList.remove('flex');
+    gameState = 'playing';
+    if (callback) callback();
+}
+
+function startGame() {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    
+    document.getElementById('loading-screen').classList.add('hidden');
+    document.getElementById('game-over-screen').classList.add('hidden');
+    document.getElementById('pause-screen').classList.add('hidden');
+    
+    score = 0; strikes = 0; fruits = []; particles = []; cutHalves = [];
+    bladeTrail = []; splatters = []; floatingTexts = []; screenShake = 0;
+    spawnRate = 3000; maxSpawnCount = 1;
+    openHandFrames = 0; gestureProgress = 0;
+    
+    updateUI();
+    document.getElementById('score-display').classList.remove('hidden');
+    document.getElementById('highscore-display').classList.remove('hidden');
+    document.getElementById('strikes-display').classList.remove('hidden');
+    document.getElementById('pause-btn').classList.remove('hidden');
+    document.getElementById('gesture-hint').classList.remove('hidden');
+    document.querySelectorAll('.strike-x').forEach(el => el.classList.remove('active'));
+    
+    runCountdown(() => { lastSpawnTime = performance.now(); });
+}
+
+function togglePause() {
+    if (gameState === 'playing') {
+        gameState = 'paused';
+        document.getElementById('pause-screen').classList.remove('hidden');
+        document.getElementById('pause-screen').classList.add('flex');
+        document.getElementById('pause-btn').classList.add('hidden');
+        document.getElementById('gesture-hint').classList.add('hidden');
+    }
+}
+
+function resumeGame() {
+    document.getElementById('pause-screen').classList.add('hidden');
+    document.getElementById('pause-screen').classList.remove('flex');
+    document.getElementById('pause-btn').classList.remove('hidden');
+    document.getElementById('gesture-hint').classList.remove('hidden');
+    
+    runCountdown(() => { lastSpawnTime = performance.now(); });
+}
+
+function quitToMenu() {
+    gameState = 'menu';
+    document.getElementById('pause-screen').classList.add('hidden');
+    document.getElementById('pause-screen').classList.remove('flex');
+    document.getElementById('score-display').classList.add('hidden');
+    document.getElementById('highscore-display').classList.add('hidden');
+    document.getElementById('strikes-display').classList.add('hidden');
+    document.getElementById('pause-btn').classList.add('hidden');
+    document.getElementById('gesture-hint').classList.add('hidden');
+    
+    triggerGameOver(false);
+}
+
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('restart-btn').addEventListener('click', startGame);
+document.getElementById('pause-btn').addEventListener('click', togglePause);
+document.getElementById('resume-btn').addEventListener('click', resumeGame);
+document.getElementById('quit-btn').addEventListener('click', quitToMenu);
+
+initGame();
+requestAnimationFrame(gameLoop);
+
+</script>
+</body>
+</html>
