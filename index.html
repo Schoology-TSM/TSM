@@ -112,6 +112,9 @@ h1{background:linear-gradient(90deg,#fff 30%,var(--accent));-webkit-background-c
 .moon{width:34px;height:34px;color:#d7ccff;margin:30px auto 8px;display:block;fill:currentColor}
 h1.word{background:none;-webkit-background-clip:border-box;background-clip:border-box;-webkit-text-fill-color:#fff;color:#fff;
   font-weight:600;font-size:clamp(34px,9vw,50px);letter-spacing:.34em;padding-left:.34em;margin:0 0 10px}
+.brandrow{display:flex;align-items:baseline;justify-content:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+.brandrow h1.word{margin:0}
+.madeby{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--muted)}
 .tag{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 26px}
 .hub .search{border-radius:14px;border:1px solid rgba(255,255,255,.12);padding:15px 58px 15px 48px;background:rgba(18,16,40,.62)}
 .hub .search:focus{border-color:var(--accent)}
@@ -297,7 +300,7 @@ html.fakeon #calc{display:none !important}
 <main class="layer">
   <section class="home hub" id="browse">
     <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
-    <h1 class="word">TSM</h1>
+    <div class="brandrow"><h1 class="word">TSM</h1><span class="madeby">made by Kp</span></div>
     <p class="tag" id="tag"></p>
     <div class="searchwrap">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
