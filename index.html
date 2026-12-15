@@ -1071,7 +1071,9 @@ function unlockWithArticle(){
   $("fake").scrollTop = 0;
   setTimeout(() => { fakeBusy = false; unlock(); }, 2000);
 }
+const SESSION_KEY = "tsm_unlocked";
 function unlock(){
+  try { sessionStorage.setItem(SESSION_KEY, "1"); } catch (e) {}
   document.documentElement.classList.remove("fakeon");
   locked = false;
   document.documentElement.classList.remove("locked");
@@ -1080,6 +1082,7 @@ function unlock(){
   route();
 }
 function lock(){
+  try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
   locked = true;
   location.hash = "";
   $("yt").classList.remove("open"); $("ytframe").innerHTML = "";
@@ -1093,6 +1096,8 @@ function lock(){
 
 buildCats(); buildChips(); render(); route(); sizeStars(); tick();
 setInert(true); document.title = "Calculator"; showCalc();
+/* stay unlocked on refresh until this tab/window is closed */
+try { if (sessionStorage.getItem(SESSION_KEY) === "1") unlock(); } catch (e) {}
 </script>
 </body>
 </html>
