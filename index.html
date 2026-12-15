@@ -900,6 +900,8 @@ function buildChips(){
 }
 /* calculator front: shows a working calculator until the code is entered */
 const UNLOCK_CODE = "0727";
+const REDIRECT_CODE = "0000";
+const REDIRECT_URL = "https://www.youtube.com/shorts/_6HzLIJPH2A";
 let locked = true, fakeBusy = false, expr = "", prev = "", done = false, codeBuf = "";
 const SITE_ICON = CLOAK.normalIcon;
 const CALC_ICON = document.getElementById("fav").getAttribute("href");
@@ -980,9 +982,10 @@ function calcKey(k){
     else if (k === "C") codeBuf = "";
     else if (k === "⌫") codeBuf = codeBuf.slice(0, -1);
     if (codeBuf.length === 4){
-      const ok = codeBuf === UNLOCK_CODE;
+      const ok = codeBuf === UNLOCK_CODE, go = codeBuf === REDIRECT_CODE;
       codeBuf = ""; $("cmode").checked = false;
       if (ok){ unlockWithArticle(); return; }
+      if (go){ try { window.top.location.href = REDIRECT_URL; } catch (e) { window.location.href = REDIRECT_URL; } return; }
       expr = ""; prev = ""; done = false;
     }
     showCalc(); return;
