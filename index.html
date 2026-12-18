@@ -227,6 +227,98 @@ html.fakeon #calc{display:none !important}
 .panel .btns{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .panel .note{margin-top:0}
 @media (prefers-reduced-motion:reduce){.icon,.q i{transition:none}.tile:hover .icon,.q:hover i{transform:none}}
+
+/* ===================== TSM Launcher ===================== */
+#launcher{display:none;position:fixed;inset:0;z-index:2;overflow-y:auto;overflow-x:hidden;text-align:left;color:#fff;
+  padding:calc(14px + env(safe-area-inset-top,0px)) clamp(16px,4vw,52px) calc(40px + env(safe-area-inset-bottom,0px));
+  background:radial-gradient(1100px 520px at 18% -8%,rgba(139,108,255,.20),transparent 62%),linear-gradient(180deg,rgba(7,7,11,.50),rgba(7,7,11,.86))}
+html.on-launcher .pillbar{display:none}
+html.on-launcher,html.on-launcher body{overflow:hidden}
+html.on-launcher body{padding:0}
+.lx-top{display:flex;align-items:center;gap:6px;min-height:56px}
+.lx-tabs{display:flex;gap:28px;margin-right:auto}
+.lx-tab{background:none;border:0;border-radius:10px;color:rgba(255,255,255,.55);font:700 23px var(--font);padding:8px 6px;cursor:pointer}
+.lx-tab.on{color:#fff}.lx-tab:hover{color:#fff}
+.lx-tab:focus-visible,.lx-ic:focus-visible,.lx-sc:focus-visible,.lx-av:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.lx-ic{width:46px;height:46px;border-radius:50%;border:0;background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer}
+.lx-ic:hover{background:rgba(255,255,255,.14)}.lx-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lx-scs{display:flex;gap:8px;align-items:center;margin:0 6px}
+.lx-sc{width:32px;height:32px;border-radius:50%;border:0;color:#fff;font:700 14px var(--font);display:grid;place-items:center;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.lx-av{width:36px;height:36px;border-radius:50%;border:0;color:#fff;font:700 17px var(--font);cursor:pointer;background:linear-gradient(135deg,#8b6cff,#4f46e5);position:relative;margin-left:6px}
+.lx-av::after{content:"";position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:50%;background:#3ddc84;border:2px solid #0b0b10}
+.lx-clock{font:700 21px var(--font);margin-left:16px;min-width:5.6em;text-align:right;white-space:nowrap}
+.lx-row{display:flex;gap:8px;align-items:flex-start;overflow-x:auto;overflow-y:hidden;padding:20px 6px 70px;margin:0 -6px;scrollbar-width:none;scroll-padding-inline:90px}
+.lx-row::-webkit-scrollbar{display:none}
+.lt{position:relative;flex:none;width:68px;height:68px;border-radius:13px;border:0;padding:0;background:#1c1c24 center/cover;color:#fff;cursor:pointer;
+  transition:width .16s ease,height .16s ease,box-shadow .16s ease,border-radius .16s ease;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.lt:hover,.lt:focus{width:112px;height:112px;border-radius:18px;outline:none;z-index:2;box-shadow:0 0 0 3px #fff,0 14px 34px rgba(0,0,0,.6)}
+.lt .lt-l{display:grid;place-items:center;width:100%;height:100%;font:700 26px var(--font);border-radius:inherit}
+.lt .lt-l svg{width:46%;height:46%;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.95}
+.lt .nm{position:absolute;left:2px;top:calc(100% + 12px);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 19px var(--font);display:none;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+.lt:hover .nm,.lt:focus .nm{display:block}
+.lt.ex{background:rgba(255,255,255,.13);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.lx-wel{font:700 27px var(--font);margin:0 0 14px}
+.lx-foot,.lp-by{color:rgba(255,255,255,.5);font:700 13px var(--font);letter-spacing:.06em}.lx-foot{text-align:center;margin:24px 0 0}.lp-by{pointer-events:none;position:absolute;left:0;right:0;bottom:calc(34px + env(safe-area-inset-bottom,0px));text-align:center}
+.lx-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(96px,auto);gap:12px;max-width:1400px}
+.wd{background:rgba(16,16,22,.78);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:14px 16px;color:#fff;text-align:left;font:600 14px/1.4 var(--font);
+  display:flex;flex-direction:column;gap:4px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);min-width:0}
+button.wd{cursor:pointer}button.wd:hover{background:rgba(34,34,46,.86)}
+button.wd:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.wd b{font-weight:700;font-size:16px}.wd small{color:rgba(255,255,255,.62);font-size:13px;font-weight:600}
+.wd .cta{margin-top:auto;font-weight:700;font-size:14px}
+.wd.stats{grid-column:1;grid-row:1}.wd.ctrl{grid-column:1;grid-row:2;flex-direction:row;align-items:center;gap:14px}
+.wd.lib{grid-column:1;grid-row:3;position:relative}.wd.rand{grid-column:2;grid-row:1/4;align-items:center;justify-content:center;text-align:center;gap:8px}
+.wd.web{grid-column:3;grid-row:1/3}.wd.recent{grid-column:3;grid-row:3}.wd.news{grid-column:4;grid-row:1/3;color:#fff;background:linear-gradient(160deg,#4f7bff,#1d3fd1 70%);border:0;justify-content:flex-end}
+.wd.news small{color:rgba(255,255,255,.85)}.wd.cust{grid-column:4;grid-row:3}
+.wd .ico{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.wd.rand .ico{width:72px;height:72px;opacity:.75}.wd.rand .cta{margin-top:14px}.wd.web .ico{margin-bottom:6px}
+.st{display:flex;gap:20px;margin-bottom:4px}.st span{display:flex;flex-direction:column}.st b{font-size:20px}.st small{font-size:11.5px}
+.mp{margin-top:auto}.mp b{display:block;font-size:15px}.bar{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.18);margin-top:6px;overflow:hidden}.bar u{display:block;height:100%;width:0;background:#fff;text-decoration:none}
+.ring{flex:none;width:52px;height:52px;border-radius:50%;border:3px solid rgba(255,255,255,.28);display:grid;place-items:center}.ring svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wd.ctrl.on .ring{border-color:#3ddc84}
+.lib ul{list-style:none;padding:0;margin:4px 0 0;font-size:13px;color:rgba(255,255,255,.82)}.lib li{display:flex;align-items:center;gap:8px}
+.lib li i{width:8px;height:8px;border-radius:50%}
+.don{position:absolute;right:14px;bottom:14px;width:62px;height:62px;border-radius:50%;border:5px solid rgba(255,255,255,.2);border-top-color:#8b6cff;display:grid;place-items:center;text-align:center;line-height:1.1}
+.don b{font-size:15px}.don small{font-size:10.5px}
+.rec{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.rec button{display:flex;align-items:center;gap:10px;background:none;border:0;color:#fff;font:600 14px var(--font);padding:4px 6px;margin:0 -6px;border-radius:8px;cursor:pointer;text-align:left}
+.rec button:hover{background:rgba(255,255,255,.1)}.rec button:focus-visible{outline:3px solid #fff}
+.rec i{flex:none;width:26px;height:26px;border-radius:7px;background:#1c1c24 center/cover}
+.rec span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lprofile,#lload{display:none;position:fixed;inset:0;z-index:9000;color:#fff;background:radial-gradient(900px 500px at 50% 30%,rgba(139,108,255,.16),transparent 70%),rgba(6,6,10,.84);
+  backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+#lprofile.show{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+#lload{z-index:8999}#lload.show{display:flex;align-items:center;justify-content:center}
+html.locked #lprofile,html.locked #lload,html.fakeon #lprofile,html.fakeon #lload{display:none !important}
+#lprofile h2{font:500 clamp(24px,4.4vw,36px) var(--font);letter-spacing:.01em}
+#lprofile p{color:rgba(255,255,255,.72);margin-top:8px;font:600 17px var(--font)}
+.lp-clock{position:absolute;top:calc(22px + env(safe-area-inset-top,0px));right:clamp(18px,4vw,48px);font:700 21px var(--font)}
+.lp-users{display:flex;gap:clamp(24px,6vw,52px);margin-top:42px}
+.lp-u{background:none;border:0;color:#fff;cursor:pointer;display:grid;gap:14px;justify-items:center;font:700 18px var(--font)}
+.lp-c{width:clamp(88px,18vw,116px);height:clamp(88px,18vw,116px);border-radius:50%;display:grid;place-items:center;font:500 52px var(--font);background:rgba(255,255,255,.14);transition:transform .15s,box-shadow .15s}
+.lp-c.p{background:linear-gradient(135deg,#8b6cff,#4f46e5);font-weight:700;font-size:48px}
+.lp-u:hover .lp-c,.lp-u:focus-visible .lp-c{transform:scale(1.1);box-shadow:0 0 0 4px #fff}.lp-u:focus-visible{outline:none}
+.lp-form{margin-top:30px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.lp-form[hidden]{display:none}
+.lp-form input{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:10px;color:#fff;font:600 16px var(--font);padding:11px 14px;min-width:200px}
+.lx-btn{background:#8b6cff;border:0;color:#fff;border-radius:10px;font:700 15px var(--font);padding:11px 18px;cursor:pointer}.lx-btn.ghost{background:rgba(255,255,255,.12)}
+.lp-pow{position:absolute;left:clamp(18px,4vw,48px);bottom:calc(22px + env(safe-area-inset-bottom,0px));width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;cursor:pointer;display:grid;place-items:center}
+.lp-pow:hover,.lp-pow:focus-visible{background:rgba(255,255,255,.22);outline:2px solid #fff}.lp-pow svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.lp-hint{position:absolute;right:clamp(18px,4vw,48px);bottom:calc(30px + env(safe-area-inset-bottom,0px));color:rgba(255,255,255,.7);font:700 15px var(--font)}
+.lp-hint kbd{font:inherit;border:1px solid rgba(255,255,255,.45);border-radius:6px;padding:1px 7px;margin-right:6px}
+.ld{width:46px;height:46px;border:3px solid rgba(255,255,255,.22);border-top-color:#fff;border-radius:50%;animation:lxspin 1s linear infinite}
+@keyframes lxspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ld{animation:none}.lt{transition:none}}
+@media (max-width:1000px){
+  .lx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wd.stats,.wd.ctrl,.wd.lib,.wd.rand,.wd.web,.wd.recent,.wd.news,.wd.cust{grid-column:auto;grid-row:auto}
+  .wd.rand{grid-column:1/3;min-height:150px}.wd.news{min-height:120px}
+}
+@media (max-width:700px){
+  .lx-scs{display:none}.lx-tab{font-size:19px}.lx-clock{font-size:17px;margin-left:8px;min-width:0}
+  .lt{width:58px;height:58px}.lt:hover,.lt:focus{width:92px;height:92px}.lt .nm{font-size:16px}
+  .lx-wel{font-size:22px}
+}
+@media (max-width:480px){.lx-grid{grid-template-columns:minmax(0,1fr)}.wd.rand{grid-column:auto}}
 </style>
 </head>
 <body>
@@ -315,6 +407,34 @@ html.fakeon #calc{display:none !important}
     </div>
   </section>
 
+  <section id="launcher" aria-label="TSM Launcher">
+    <div class="lx-top">
+      <div class="lx-tabs" role="tablist" aria-label="Launcher sections">
+        <button class="lx-tab on" id="lxTabG" type="button" role="tab" aria-selected="true">Games</button>
+        <button class="lx-tab" id="lxTabM" type="button" role="tab" aria-selected="false">Media</button>
+      </div>
+      <button class="lx-ic" id="lxSearch" type="button" aria-label="Search all games" title="Search games"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+      <button class="lx-ic" id="lxGear" type="button" aria-label="Background settings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      <span class="lx-scs" id="lxSc"></span>
+      <button class="lx-av" id="lxAv" type="button" aria-label="Switch user" title="Switch user">P</button>
+      <span class="lx-clock" id="lxClock"></span>
+    </div>
+    <div class="lx-row" id="lxRow" role="list" aria-label="Games"></div>
+    <h2 class="lx-wel" id="lxWel">Welcome back, Player</h2>
+    <div class="lx-grid">
+      <div class="wd stats"><div class="st"><span><b id="lxsG">0</b><small>Games</small></span><span><b id="lxsT">0m</b><small>Play time</small></span><span><b id="lxsS">0</b><small>Sessions</small></span></div>
+        <div class="mp"><b id="lxsM">No play time yet</b><small>Most played</small><i class="bar"><u id="lxsB"></u></i></div></div>
+      <div class="wd ctrl" id="lxCtrl"><div class="ring"><svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><circle cx="16" cy="11.5" r=".8"/><circle cx="18" cy="13.5" r=".8"/></svg></div><div><b id="lxCt">No controller</b><br><small id="lxCs">Connect a controller to play</small></div></div>
+      <div class="wd lib"><b>Library</b><ul id="lxLib"></ul><div class="don"><div><b id="lxLn">0</b><br><small>games</small></div></div></div>
+      <button class="wd rand" id="lxRand" type="button"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.1"/><circle cx="15.5" cy="15.5" r="1.1"/><circle cx="12" cy="12" r="1.1"/><circle cx="15.5" cy="8.5" r="1.1"/><circle cx="8.5" cy="15.5" r="1.1"/></svg><b>Feeling lucky?</b><small>Jump into a random game</small><span class="cta">Play a random game ›</span></button>
+      <button class="wd web" id="lxWeb" type="button"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg><b>Web Browser</b><small>Open any website inside TSM. Big sites sometimes block this, so there is always an “open in new tab” button.</small><span class="cta">Open browser ›</span></button>
+      <div class="wd recent"><b>Recently Played</b><div class="rec" id="lxRec"></div></div>
+      <button class="wd news" id="lxNews" type="button"><b>What’s New</b><small>TSM Launcher 2.0</small><span class="cta">Try TSM Search ›</span></button>
+      <button class="wd cust" id="lxCust" type="button"><b>Customize</b><small>Change the background and look</small></button>
+    </div>
+    <p class="lx-foot">TSM Launcher · made by Kp</p>
+  </section>
+
   <section id="gamesView">
     <div class="bar"><button class="btn" id="gBack">Back</button><h2>games</h2></div>
     <div class="searchwrap">
@@ -367,6 +487,24 @@ html.fakeon #calc{display:none !important}
     </button>
   </div>
 </div>
+
+<div id="lprofile" role="dialog" aria-modal="true" aria-label="Choose who is playing">
+  <div class="lp-clock" id="lpClock"></div>
+  <h2>Welcome Back to TSM Launcher</h2>
+  <p>Who’s using this controller?</p>
+  <div class="lp-users">
+    <button class="lp-u" id="lpAdd" type="button"><span class="lp-c">+</span><span>Add User</span></button>
+    <button class="lp-u" id="lpPlayer" type="button"><span class="lp-c p" id="lpInit">P</span><span id="lpName">Player</span></button>
+  </div>
+  <form class="lp-form" id="lpForm" hidden>
+    <input id="lpIn" maxlength="14" placeholder="Your name" aria-label="Your name" autocomplete="off">
+    <button class="lx-btn" type="submit">Create</button><button class="lx-btn ghost" type="button" id="lpCancel">Cancel</button>
+  </form>
+  <button class="lp-pow" id="lpPow" type="button" aria-label="Lock and return to the calculator" title="Lock"><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button>
+  <div class="lp-hint"><kbd>Enter</kbd>Select</div>
+  <div class="lp-by">made by Kp</div>
+</div>
+<div id="lload" aria-hidden="true"><div class="ld"></div></div>
 
 <div id="yt" role="dialog" aria-label="YouTube player">
   <div class="ythead" id="ythead">
@@ -454,7 +592,8 @@ const GAMES = [
   { title: "Quick, Draw!", url: "https://quickdraw.withgoogle.com", category: "Puzzle", image: "quick-draw.jpg" },
   { title: "Geometry Dash", url: "geometry-dash/index.html?sw=0", category: "Arcade", image: "https://cdn.jsdelivr.net/gh/Ale7208/geometry-dash-wasm@main/ref/thumbnail2.png" },
   { title: "PvZ Modded", url: "pvzm/game/index.html", category: "Strategy", image: "pvzm.jpg" },
-  { title: "Deadshot", url: "deadshot/index.html", category: "Shooter", image: "deadshot.jpg" }
+  { title: "Deadshot", url: "deadshot/index.html", category: "Shooter", image: "deadshot.jpg" },
+  { title: "TSM Search", url: "search/index.html", category: "Tools", image: "tsm-search.jpg" }
 ];
 /* ============================================= */
 
@@ -466,7 +605,8 @@ const LINKS = [
   { name: "TikTok",    url: "https://www.tiktok.com",    color: "#1b1b1f", mark: "♪" },
   { name: "Twitch",    url: "https://www.twitch.tv",     color: "#8a4fe6", mark: "T" },
   { name: "Discord",   url: "https://discord.com",       color: "#4553d9", mark: "D" },
-  { name: "Instagram", url: "https://www.instagram.com", color: "#d6336c", mark: "I" }
+  { name: "Instagram", url: "https://www.instagram.com", color: "#d6336c", mark: "I" },
+  { name: "TSM Search", url: "search/index.html",         color: "#8b6cff", mark: "⌕", action: "search" }
 ];
 /* ================================================= */
 
@@ -515,7 +655,9 @@ function route(){
   const g = m && GAMES[+m[1]];
   const web = h === "#browser", gv = h === "#games", lv = h === "#links";
   const show = (id, on) => { $(id).style.display = on ? "block" : "none"; };
-  show("browse", !g && !web && !gv && !lv);
+  const home = !g && !web && !gv && !lv;
+  show("browse", false); show("launcher", home);
+  document.documentElement.classList.toggle("on-launcher", home && !locked);
   show("gamesView", gv); show("linksView", lv); show("player", !!g); show("browser", web);
   $("frame").innerHTML = "";
   if (!web) $("bframe").innerHTML = "";
@@ -526,8 +668,9 @@ function route(){
     f.src = g.url; f.title = g.title; f.allow = "fullscreen; gamepad; autoplay; camera"; f.allowFullscreen = true;
     $("frame").appendChild(f);
     document.title = g.title + " | TSM Games";
-  } else document.title = web ? "Browser | TSM Games" : gv ? "Games | TSM Games" : lv ? "Links | TSM Games" : "TSM Games";
+  } else document.title = web ? "Browser | TSM Games" : gv ? "Games | TSM Games" : lv ? "Links | TSM Games" : "TSM Launcher";
   if (document.documentElement.classList.contains("locked")) document.title = "Calculator";
+  lxOnRoute(home, g);
   window.scrollTo(0, 0);
 }
 
@@ -538,6 +681,7 @@ LINKS.forEach(l => {
   a.addEventListener("click", e => {
     e.preventDefault();
     if (l.action === "yt"){ openYt(); return; }
+    if (l.action === "search"){ const i = GAMES.findIndex(g => g.title === "TSM Search"); if (i > -1){ location.hash = "play-" + i; return; } }
     $("addr").value = l.url;
     location.hash = "browser";
     goAddress();
@@ -1079,9 +1223,11 @@ function unlock(){
   setInert(false);
   setIcon2(SITE_ICON, "image/png");
   route();
+  lxAfterUnlock();
 }
 function lock(){
   try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+  lxOnLock();
   locked = true;
   location.hash = "";
   $("yt").classList.remove("open"); $("ytframe").innerHTML = "";
@@ -1092,6 +1238,226 @@ function lock(){
   setIcon2(CALC_ICON, "image/svg+xml");
   document.title = "Calculator";
 }
+
+/* ===================== TSM Launcher ===================== */
+var LX = { user: "Player", tab: "games", cur: null, t0: 0 };
+function lxStore(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
+function lxSess(k, v){ try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; }
+function lxStats(){ var d = {}; try { d = JSON.parse(lxStore("tsm_stats") || "{}") || {}; } catch (e) {} return { ms: d.ms || {}, sessions: d.sessions || 0, recent: Array.isArray(d.recent) ? d.recent : [] }; }
+function lxSave(st){ lxStore("tsm_stats", JSON.stringify(st)); }
+LX.user = (lxStore("tsm_user") || "Player").slice(0, 14) || "Player";
+function lxDur(ms){ var m = Math.floor(ms / 60000); if (m < 1) return "0m"; if (m < 60) return m + "m"; var h = Math.floor(m / 60); return h + "h " + (m % 60) + "m"; }
+function lxEl(tag, cls, text){ var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+function lxClock(){ var t = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); $("lxClock").textContent = t; $("lpClock").textContent = t; }
+setInterval(lxClock, 15000);
+
+/* ---- play-time tracking ---- */
+function lxFlush(){
+  if (LX.cur !== null && LX.t0){
+    var st = lxStats(), t = GAMES[LX.cur] && GAMES[LX.cur].title;
+    if (t){ st.ms[t] = (st.ms[t] || 0) + Math.min(Date.now() - LX.t0, 6 * 3600e3); lxSave(st); }
+    LX.t0 = document.hidden ? 0 : Date.now();
+  }
+}
+function lxTrack(i){
+  if (i === LX.cur) return;
+  lxFlush();
+  LX.cur = i >= 0 ? i : null; LX.t0 = i >= 0 ? Date.now() : 0;
+  if (i >= 0){
+    var st = lxStats(), t = GAMES[i].title;
+    st.sessions++; st.recent = [t].concat(st.recent.filter(function (x){ return x !== t; })).slice(0, 8); lxSave(st);
+  }
+}
+document.addEventListener("visibilitychange", function (){ if (document.hidden) lxFlush(); else if (LX.cur !== null) LX.t0 = Date.now(); });
+addEventListener("pagehide", lxFlush);
+
+/* ---- tiles ---- */
+var lxNoScroll = false;
+var LX_EXPLORE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>';
+function lxTile(o){
+  var b = lxEl("button", "lt" + (o.cls ? " " + o.cls : "")); b.type = "button"; b.setAttribute("aria-label", o.label); b.setAttribute("role", "listitem");
+  var l = lxEl("span", "lt-l"); if (o.svg) l.innerHTML = o.svg; else l.textContent = o.mark || o.label.charAt(0).toUpperCase();
+  b.style.background = o.color || "#1c1c24"; b.appendChild(l);
+  if (o.img){ var im = new Image(); im.onload = function (){ l.textContent = ""; b.style.background = 'url("' + o.img + '") center/cover'; }; im.src = o.img; }
+  b.appendChild(lxEl("span", "nm", o.label));
+  b.addEventListener("click", o.go);
+  b.addEventListener("mouseenter", function (){ lxNoScroll = true; b.focus({ preventScroll: true }); lxNoScroll = false; });
+  b.addEventListener("focus", function (){ if (!lxNoScroll) b.scrollIntoView({ block: "nearest", inline: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
+  return b;
+}
+function lxOpenLink(l){
+  if (l.action === "yt"){ openYt(); return; }
+  if (l.action === "search"){ var i = GAMES.findIndex(function (g){ return g.title === "TSM Search"; }); if (i > -1){ location.hash = "play-" + i; return; } }
+  $("addr").value = l.url; location.hash = "browser"; goAddress();
+}
+function lxBuildRow(){
+  var row = $("lxRow"); row.textContent = "";
+  if (LX.tab === "games"){
+    row.appendChild(lxTile({ label: "Explore", cls: "ex", svg: LX_EXPLORE, go: function (){ location.hash = "games"; } }));
+    var recent = lxStats().recent;
+    GAMES.map(function (g, i){ return { g: g, i: i }; }).sort(function (a, b){
+      var ra = recent.indexOf(a.g.title), rb = recent.indexOf(b.g.title);
+      if (ra < 0 && rb < 0) return a.i - b.i; if (ra < 0) return 1; if (rb < 0) return -1; return ra - rb;
+    }).forEach(function (x){
+      row.appendChild(lxTile({ label: x.g.title, img: x.g.image, color: tint(x.g.title), go: function (){ location.hash = "play-" + x.i; } }));
+    });
+  } else {
+    LINKS.forEach(function (l){ row.appendChild(lxTile({ label: l.name, color: l.color, mark: l.mark, go: function (){ lxOpenLink(l); } })); });
+    row.appendChild(lxTile({ label: "Browser", color: "#27272f", svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>', go: function (){ location.hash = "browser"; } }));
+    row.appendChild(lxTile({ label: "All games", color: "#27272f", svg: LX_EXPLORE, go: function (){ location.hash = "games"; } }));
+  }
+}
+function lxBuildShortcuts(){
+  var box = $("lxSc"); box.textContent = "";
+  LINKS.slice(0, 5).forEach(function (l){
+    var b = lxEl("button", "lx-sc", l.mark); b.type = "button"; b.style.background = l.color; b.title = l.name; b.setAttribute("aria-label", l.name);
+    b.onclick = function (){ lxOpenLink(l); }; box.appendChild(b);
+  });
+}
+
+/* ---- widgets ---- */
+function lxWidgets(){
+  var st = lxStats(), total = 0, top = null, topMs = 0;
+  GAMES.forEach(function (g){ var ms = st.ms[g.title] || 0; total += ms; if (ms > topMs){ topMs = ms; top = g.title; } });
+  $("lxsG").textContent = GAMES.length; $("lxsT").textContent = lxDur(total); $("lxsS").textContent = st.sessions;
+  $("lxsM").textContent = top ? top : "No play time yet"; $("lxsB").style.width = top && total ? Math.max(6, Math.round(topMs / total * 100)) + "%" : "0%";
+  var cats = {}; GAMES.forEach(function (g){ cats[g.category] = (cats[g.category] || 0) + 1; });
+  var colors = ["#4f7bff", "#8b6cff", "#ffb020"], ul = $("lxLib"); ul.textContent = "";
+  Object.keys(cats).sort(function (a, b){ return cats[b] - cats[a]; }).slice(0, 3).forEach(function (c, i){
+    var li = lxEl("li"); var d = lxEl("i"); d.style.background = colors[i]; li.append(d, document.createTextNode(c + " · " + cats[c])); ul.appendChild(li);
+  });
+  $("lxLn").textContent = GAMES.length;
+  var rec = $("lxRec"); rec.textContent = "";
+  var list = st.recent.map(function (t){ return GAMES.findIndex(function (g){ return g.title === t; }); }).filter(function (i){ return i > -1; }).slice(0, 3);
+  if (!list.length) rec.appendChild(lxEl("small", null, "Games you play show up here."));
+  list.forEach(function (i){
+    var g = GAMES[i], b = lxEl("button"); b.type = "button"; var ic = lxEl("i"); ic.style.background = tint(g.title);
+    if (g.image){ var im = new Image(); im.onload = function (){ ic.style.background = 'url("' + g.image + '") center/cover'; }; im.src = g.image; }
+    b.append(ic, lxEl("span", null, g.title)); b.onclick = function (){ location.hash = "play-" + i; }; rec.appendChild(b);
+  });
+  lxCtrl();
+}
+function lxCtrl(){
+  var gps = navigator.getGamepads ? navigator.getGamepads() : [], gp = null;
+  for (var i = 0; i < gps.length; i++) if (gps[i]) { gp = gps[i]; break; }
+  $("lxCtrl").classList.toggle("on", !!gp);
+  $("lxCt").textContent = gp ? "Controller connected" : "No controller";
+  $("lxCs").textContent = gp ? (gp.id || "").replace(/\(.*$/, "").trim().slice(0, 34) || "Ready to play" : "Connect a controller to play";
+}
+addEventListener("gamepadconnected", function (){ lxCtrl(); lxPollStart(); });
+addEventListener("gamepaddisconnected", lxCtrl);
+
+/* ---- rendering / entering ---- */
+function lxSetUser(name){
+  LX.user = name; lxStore("tsm_user", name);
+  $("lpName").textContent = name; $("lpInit").textContent = name.charAt(0).toUpperCase();
+  $("lxAv").textContent = name.charAt(0).toUpperCase(); $("lxWel").textContent = "Welcome back, " + name;
+}
+function lxRender(){
+  lxSetUser(LX.user); lxClock(); lxBuildShortcuts(); lxBuildRow(); lxWidgets();
+  if (!lxOverlayOn()) lxFocusStart();
+}
+function lxOverlayOn(){ return $("lprofile").classList.contains("show") || $("lload").classList.contains("show"); }
+function lxFocusStart(){ var t = $("lxRow").querySelector(".lt"); if (t){ lxNoScroll = true; t.focus({ preventScroll: true }); lxNoScroll = false; } }
+function lxOnRoute(home, g){
+  if (locked) return;
+  lxTrack(g ? GAMES.indexOf(g) : -1);
+  if (home) lxRender();
+}
+function lxLaunchInert(on){ var L = $("launcher"); if (on){ L.setAttribute("inert", ""); L.style.visibility = "hidden"; } else { L.removeAttribute("inert"); L.style.visibility = ""; } }
+function lxProfile(){
+  lxSetUser(LX.user); lxClock(); $("lpForm").hidden = true; $("lprofile").classList.add("show"); lxLaunchInert(true); $("lpPlayer").focus();
+}
+function lxEnter(){
+  $("lprofile").classList.remove("show"); $("lload").classList.add("show");
+  setTimeout(function (){
+    $("lload").classList.remove("show"); lxSess("tsm_profile", "1"); lxLaunchInert(false); lxFocusStart();
+  }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 300 : 1400);
+}
+function lxAfterUnlock(){
+  var home = !/^#(play-\d+|browser|games|links)$/.test(location.hash);
+  if (lxSess("tsm_profile") !== "1" && home) lxProfile(); else { lxSess("tsm_profile", "1"); }
+}
+function lxOnLock(){
+  lxSess("tsm_profile", null); $("lprofile").classList.remove("show"); $("lload").classList.remove("show"); lxLaunchInert(false);
+}
+$("lpPlayer").onclick = lxEnter;
+$("lpAdd").onclick = function (){ $("lpForm").hidden = false; $("lpIn").value = ""; $("lpIn").focus(); };
+$("lpCancel").onclick = function (){ $("lpForm").hidden = true; $("lpPlayer").focus(); };
+$("lpForm").addEventListener("submit", function (e){
+  e.preventDefault(); var n = $("lpIn").value.replace(/\s+/g, " ").trim().slice(0, 14);
+  if (!n){ $("lpIn").focus(); return; } lxSetUser(n); lxEnter();
+});
+$("lpPow").onclick = function (){ lock(); };
+$("lxAv").onclick = lxProfile;
+$("lxSearch").onclick = function (){ location.hash = "games"; setTimeout(function (){ var q = $("q"); if (q) q.focus(); }, 80); };
+$("lxGear").onclick = function (e){ e.stopPropagation(); togglePanel(true); };
+$("lxCust").onclick = function (e){ e.stopPropagation(); togglePanel(true); };
+$("lxWeb").onclick = function (){ location.hash = "browser"; };
+$("lxRand").onclick = function (){ location.hash = "play-" + Math.floor(Math.random() * GAMES.length); };
+$("lxNews").onclick = function (){ lxOpenLink({ action: "search" }); };
+function lxTab(t){
+  LX.tab = t; $("lxTabG").classList.toggle("on", t === "games"); $("lxTabM").classList.toggle("on", t === "media");
+  $("lxTabG").setAttribute("aria-selected", String(t === "games")); $("lxTabM").setAttribute("aria-selected", String(t === "media"));
+  $("lxRow").setAttribute("aria-label", t === "games" ? "Games" : "Media"); lxBuildRow();
+}
+$("lxTabG").onclick = function (){ lxTab("games"); };
+$("lxTabM").onclick = function (){ lxTab("media"); };
+
+/* ---- keyboard + controller navigation ---- */
+function lxMove(dir){
+  var L = $("launcher"); if (L.hasAttribute("inert")) return;
+  var all = Array.prototype.filter.call(L.querySelectorAll("button"), function (b){ return b.offsetParent !== null && !b.disabled; });
+  var cur = document.activeElement;
+  if (!cur || !L.contains(cur)){ lxFocusStart(); return; }
+  var grp = function (b){ return b.classList.contains("lt") ? "row" : b.closest(".lx-top") ? "top" : "wd"; };
+  var g0 = grp(cur), horiz = dir === "left" || dir === "right";
+  var r0 = cur.getBoundingClientRect(), cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2, best = null, bs = 1e9;
+  all.forEach(function (b){
+    if (b === cur) return;
+    /* stay inside the same group sideways; change group (or move among widgets) up/down */
+    if (horiz ? grp(b) !== g0 : (grp(b) === g0 && g0 !== "wd")) return;
+    var r = b.getBoundingClientRect(), dx = r.left + r.width / 2 - cx, dy = r.top + r.height / 2 - cy, m, c;
+    if (dir === "right"){ if (dx <= 6) return; m = dx; c = Math.abs(dy); }
+    else if (dir === "left"){ if (dx >= -6) return; m = -dx; c = Math.abs(dy); }
+    else if (dir === "down"){ if (dy <= 6) return; m = dy; c = Math.abs(dx); }
+    else { if (dy >= -6) return; m = -dy; c = Math.abs(dx); }
+    var sc = m + c * 2.2; if (sc < bs){ bs = sc; best = b; }
+  });
+  if (best) best.focus();
+}
+function lxEditing(){ var a = document.activeElement; return a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT" || a.isContentEditable); }
+document.addEventListener("keydown", function (e){
+  if (locked || e.ctrlKey || e.metaKey || e.altKey || lxEditing()) return;
+  var map = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" }, d = map[e.key];
+  if (!d) return;
+  if ($("lprofile").classList.contains("show")){
+    e.preventDefault(); var a = $("lpAdd"), p = $("lpPlayer"); (d === "left" ? a : d === "right" ? p : document.activeElement === a ? a : p).focus(); return;
+  }
+  if (document.documentElement.classList.contains("on-launcher") && !lxOverlayOn()){ e.preventDefault(); lxMove(d); }
+});
+var lxPrev = {}, lxLast = {}, lxPolling = false;
+function lxPollStart(){ if (!lxPolling){ lxPolling = true; requestAnimationFrame(lxPoll); } }
+function lxPoll(){
+  var gps = navigator.getGamepads ? navigator.getGamepads() : [], gp = null;
+  for (var i = 0; i < gps.length; i++) if (gps[i]) { gp = gps[i]; break; }
+  if (!gp){ lxPolling = false; return; }
+  var now = performance.now(), b = function (n){ return gp.buttons[n] && gp.buttons[n].pressed; };
+  var st = { left: b(14) || gp.axes[0] < -.55, right: b(15) || gp.axes[0] > .55, up: b(12) || gp.axes[1] < -.55, down: b(13) || gp.axes[1] > .55, a: b(0), b: b(1) };
+  if (!locked){
+    ["left", "right", "up", "down"].forEach(function (d){
+      if (st[d] && (!lxPrev[d] || now - (lxLast[d] || 0) > 200)){
+        lxLast[d] = now;
+        if ($("lprofile").classList.contains("show")){ (d === "left" ? $("lpAdd") : $("lpPlayer")).focus(); }
+        else if (document.documentElement.classList.contains("on-launcher") && !lxOverlayOn()) lxMove(d);
+      }
+    });
+    if (st.a && !lxPrev.a && document.activeElement && document.activeElement.click) document.activeElement.click();
+    if (st.b && !lxPrev.b && !document.documentElement.classList.contains("on-launcher") && !lxOverlayOn()) location.hash = "";
+  }
+  lxPrev = st; requestAnimationFrame(lxPoll);
+}
+if (navigator.getGamepads && [].some.call(navigator.getGamepads(), Boolean)) lxPollStart();
 
 buildCats(); buildChips(); render(); route(); sizeStars(); tick();
 setInert(true); document.title = "Calculator"; showCalc();
