@@ -242,6 +242,8 @@ html.on-launcher body{padding:0}
 .lx-tab:focus-visible,.lx-ic:focus-visible,.lx-sc:focus-visible,.lx-av:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .lx-ic{width:46px;height:46px;border-radius:50%;border:0;background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer}
 .lx-ic:hover{background:rgba(255,255,255,.14)}.lx-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lx-find{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:999px;color:#fff;font:600 16px var(--font);padding:9px 16px;width:min(260px,40vw)}.lx-find[hidden]{display:none}.lx-find:focus{outline:none;border-color:#fff}
+.lx-none{color:rgba(255,255,255,.7);font:700 16px var(--font);padding:34px 8px}
 .lx-scs{display:flex;gap:8px;align-items:center;margin:0 6px}
 .lx-sc{width:32px;height:32px;border-radius:50%;border:0;color:#fff;font:700 14px var(--font);display:grid;place-items:center;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
 .lx-av{width:36px;height:36px;border-radius:50%;border:0;color:#fff;font:700 17px var(--font);cursor:pointer;background:linear-gradient(135deg,#8b6cff,#4f46e5);position:relative;margin-left:6px}
@@ -273,7 +275,7 @@ button.wd:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .wd .ico{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
 .wd.rand .ico{width:72px;height:72px;opacity:.75}.wd.rand .cta{margin-top:14px}.wd.web .ico{margin-bottom:6px}
 .st{display:flex;gap:20px;margin-bottom:4px}.st span{display:flex;flex-direction:column}.st b{font-size:20px}.st small{font-size:11.5px}
-.mp{margin-top:auto}.mp b{display:block;font-size:15px}.bar{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.18);margin-top:6px;overflow:hidden}.bar u{display:block;height:100%;width:0;background:#fff;text-decoration:none}
+.mp{margin-top:auto}.mp b{display:block;font-size:15px}.lxbar{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.18);margin-top:6px;overflow:hidden}.lxbar u{display:block;height:100%;width:0;background:#fff;text-decoration:none}
 .ring{flex:none;width:52px;height:52px;border-radius:50%;border:3px solid rgba(255,255,255,.28);display:grid;place-items:center}.ring svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .wd.ctrl.on .ring{border-color:#3ddc84}
 .lib ul{list-style:none;padding:0;margin:4px 0 0;font-size:13px;color:rgba(255,255,255,.82)}.lib li{display:flex;align-items:center;gap:8px}
@@ -371,9 +373,6 @@ html.locked #lprofile,html.locked #lload,html.fakeon #lprofile,html.fakeon #lloa
     </div>
   </div>
   <div class="icons">
-    <button class="ib" id="gamesBtn" aria-label="All games" title="All games">
-      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>
-    </button>
     <button class="ib" id="webBtn" aria-label="Open the browser" title="Browser">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>
     </button>
@@ -413,7 +412,8 @@ html.locked #lprofile,html.locked #lload,html.fakeon #lprofile,html.fakeon #lloa
         <button class="lx-tab on" id="lxTabG" type="button" role="tab" aria-selected="true">Games</button>
         <button class="lx-tab" id="lxTabM" type="button" role="tab" aria-selected="false">Media</button>
       </div>
-      <button class="lx-ic" id="lxSearch" type="button" aria-label="Search all games" title="Search games"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+      <input class="lx-find" id="lxFind" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off" hidden>
+      <button class="lx-ic" id="lxSearch" type="button" aria-label="Search games" title="Search games"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <button class="lx-ic" id="lxGear" type="button" aria-label="Background settings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       <span class="lx-scs" id="lxSc"></span>
       <button class="lx-av" id="lxAv" type="button" aria-label="Switch user" title="Switch user">P</button>
@@ -423,7 +423,7 @@ html.locked #lprofile,html.locked #lload,html.fakeon #lprofile,html.fakeon #lloa
     <h2 class="lx-wel" id="lxWel">Welcome back, Player</h2>
     <div class="lx-grid">
       <div class="wd stats"><div class="st"><span><b id="lxsG">0</b><small>Games</small></span><span><b id="lxsT">0m</b><small>Play time</small></span><span><b id="lxsS">0</b><small>Sessions</small></span></div>
-        <div class="mp"><b id="lxsM">No play time yet</b><small>Most played</small><i class="bar"><u id="lxsB"></u></i></div></div>
+        <div class="mp"><b id="lxsM">No play time yet</b><small>Most played</small><i class="lxbar"><u id="lxsB"></u></i></div></div>
       <div class="wd ctrl" id="lxCtrl"><div class="ring"><svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><circle cx="16" cy="11.5" r=".8"/><circle cx="18" cy="13.5" r=".8"/></svg></div><div><b id="lxCt">No controller</b><br><small id="lxCs">Connect a controller to play</small></div></div>
       <div class="wd lib"><b>Library</b><ul id="lxLib"></ul><div class="don"><div><b id="lxLn">0</b><br><small>games</small></div></div></div>
       <button class="wd rand" id="lxRand" type="button"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.1"/><circle cx="15.5" cy="15.5" r="1.1"/><circle cx="12" cy="12" r="1.1"/><circle cx="15.5" cy="8.5" r="1.1"/><circle cx="8.5" cy="15.5" r="1.1"/></svg><b>Feeling lucky?</b><small>Jump into a random game</small><span class="cta">Play a random game ›</span></button>
@@ -468,7 +468,7 @@ html.locked #lprofile,html.locked #lload,html.fakeon #lprofile,html.fakeon #lloa
 
   <section id="player" aria-live="polite">
     <div class="bar">
-      <button class="btn" id="back">Back to games</button>
+      <button class="btn" id="back">Back</button>
       <h2 id="ptitle"></h2>
       <a class="btn" id="newtab" target="_blank" rel="noopener">Open in new tab</a>
       <button class="btn" id="pYt">YouTube</button>
@@ -651,6 +651,7 @@ function render(){
 
 function route(){
   const h = location.hash;
+  if (h === "#games"){ location.hash = ""; return; }
   const m = h.match(/^#play-(\d+)$/);
   const g = m && GAMES[+m[1]];
   const web = h === "#browser", gv = h === "#games", lv = h === "#links";
@@ -728,9 +729,8 @@ q.addEventListener("keydown", e => {
   if (r && r.url){ $("addr").value = q.value.trim(); q.value = ""; render(); location.hash = "browser"; goAddress(); }
 });
 
-$("back").onclick = () => { location.hash = "games"; };
+$("back").onclick = () => { location.hash = ""; };
 $("home").onclick = e => { e.preventDefault(); location.hash = ""; q.value = ""; $("hq").value = ""; catSel.value = ""; render(); };
-$("gamesBtn").onclick = () => { location.hash = "games"; };
 $("randBtn").onclick = () => { location.hash = "play-" + Math.floor(Math.random() * GAMES.length); };
 $("full").onclick = () => { const f = $("frame"); (f.requestFullscreen || f.webkitRequestFullscreen || function(){}).call(f); };
 q.addEventListener("input", render);
@@ -1240,7 +1240,7 @@ function lock(){
 }
 
 /* ===================== TSM Launcher ===================== */
-var LX = { user: "Player", tab: "games", cur: null, t0: 0 };
+var LX = { user: "Player", tab: "games", cur: null, t0: 0, filter: "" };
 function lxStore(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
 function lxSess(k, v){ try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; }
 function lxStats(){ var d = {}; try { d = JSON.parse(lxStore("tsm_stats") || "{}") || {}; } catch (e) {} return { ms: d.ms || {}, sessions: d.sessions || 0, recent: Array.isArray(d.recent) ? d.recent : [] }; }
@@ -1293,18 +1293,20 @@ function lxOpenLink(l){
 function lxBuildRow(){
   var row = $("lxRow"); row.textContent = "";
   if (LX.tab === "games"){
-    row.appendChild(lxTile({ label: "Explore", cls: "ex", svg: LX_EXPLORE, go: function (){ location.hash = "games"; } }));
+    row.appendChild(lxTile({ label: "Explore", cls: "ex", svg: LX_EXPLORE, go: function (){ lxOpenLink({ action: "search" }); } }));
     var recent = lxStats().recent;
-    GAMES.map(function (g, i){ return { g: g, i: i }; }).sort(function (a, b){
+    GAMES.map(function (g, i){ return { g: g, i: i }; }).filter(function (x){
+      var f = LX.filter; return !f || (x.g.title + " " + x.g.category).toLowerCase().indexOf(f) > -1;
+    }).sort(function (a, b){
       var ra = recent.indexOf(a.g.title), rb = recent.indexOf(b.g.title);
       if (ra < 0 && rb < 0) return a.i - b.i; if (ra < 0) return 1; if (rb < 0) return -1; return ra - rb;
     }).forEach(function (x){
       row.appendChild(lxTile({ label: x.g.title, img: x.g.image, color: tint(x.g.title), go: function (){ location.hash = "play-" + x.i; } }));
     });
+    if (LX.filter && row.children.length === 1) row.appendChild(lxEl("span", "lx-none", "No games match “" + LX.filter + "”"));
   } else {
     LINKS.forEach(function (l){ row.appendChild(lxTile({ label: l.name, color: l.color, mark: l.mark, go: function (){ lxOpenLink(l); } })); });
     row.appendChild(lxTile({ label: "Browser", color: "#27272f", svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>', go: function (){ location.hash = "browser"; } }));
-    row.appendChild(lxTile({ label: "All games", color: "#27272f", svg: LX_EXPLORE, go: function (){ location.hash = "games"; } }));
   }
 }
 function lxBuildShortcuts(){
@@ -1390,7 +1392,19 @@ $("lpForm").addEventListener("submit", function (e){
 });
 $("lpPow").onclick = function (){ lock(); };
 $("lxAv").onclick = lxProfile;
-$("lxSearch").onclick = function (){ location.hash = "games"; setTimeout(function (){ var q = $("q"); if (q) q.focus(); }, 80); };
+function lxFindClose(){ var f = $("lxFind"); f.value = ""; f.hidden = true; LX.filter = ""; if (LX.tab === "games") lxBuildRow(); }
+$("lxSearch").onclick = function (){
+  var f = $("lxFind");
+  if (f.hidden){ lxTab("games"); f.hidden = false; f.focus(); } else lxFindClose();
+};
+$("lxFind").addEventListener("input", function (){ LX.filter = this.value.trim().toLowerCase(); lxBuildRow(); });
+$("lxFind").addEventListener("keydown", function (e){
+  if (e.key === "Escape"){ e.stopPropagation(); lxFindClose(); $("lxSearch").focus(); }
+  else if (e.key === "ArrowDown" || e.key === "Enter"){
+    e.preventDefault(); var t = $("lxRow").querySelectorAll(".lt")[1] || $("lxRow").querySelector(".lt");
+    if (t){ if (e.key === "Enter" && LX.filter) t.click(); else t.focus(); }
+  }
+});
 $("lxGear").onclick = function (e){ e.stopPropagation(); togglePanel(true); };
 $("lxCust").onclick = function (e){ e.stopPropagation(); togglePanel(true); };
 $("lxWeb").onclick = function (){ location.hash = "browser"; };
