@@ -583,6 +583,14 @@ html.locked #lmode,html.fakeon #lmode{display:none !important}
 .cc-his.open{display:flex}.cc-his h4{font:800 13px var(--font);letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.6);margin:2px 6px 8px;display:flex;align-items:center}.cc-his h4 button{margin-left:auto}
 .cc-hl{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px}.cc-hi{background:rgba(255,255,255,.06);border:0;border-radius:10px;padding:8px 12px;text-align:right;color:#fff;cursor:pointer}
 .cc-hi:hover{background:rgba(255,255,255,.13)}.cc-hi small{display:block;color:rgba(255,255,255,.55);font:600 12.5px var(--font)}.cc-hi b{font:700 19px var(--font)}.cc-he{margin:auto;color:rgba(255,255,255,.5);font:600 13px var(--font)}
+
+/* ---- Tubi (opens in its own tab) ---- */
+.mv-tubi{display:flex;gap:10px;overflow-x:auto;padding:6px 20px 8px;scrollbar-width:none}.mv-tubi::-webkit-scrollbar{display:none}
+.mv-g{flex:none;width:158px;height:88px;border:0;border-radius:14px;color:#fff;font:800 15px var(--font);text-align:left;padding:12px 14px;cursor:pointer;position:relative;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.45);transition:transform .2s,box-shadow .2s}
+.mv-g::after{content:"↗";position:absolute;right:10px;bottom:8px;font-size:15px;opacity:.75}
+.mv-g:hover,.mv-g:focus-visible{transform:translateY(-5px) scale(1.05);box-shadow:0 14px 26px rgba(0,0,0,.6),0 0 0 2px #fff;outline:none}
+.mv-tn{margin:0 20px 6px;color:rgba(255,255,255,.55);font:600 12px/1.45 var(--font)}
+.mv-tb.tubi{background:linear-gradient(135deg,#ffd84d,#f5a623);border-color:transparent;color:#2a1a00}.mv-tb.tubi:hover{filter:brightness(1.08)}
 </style>
 </head>
 <body>
@@ -910,7 +918,7 @@ const LINKS = [
   { name: "Google",    url: "https://www.google.com",    color: "#4285f4", mark: "G" },
   { name: "TikTok",    url: "https://www.tiktok.com",    color: "#1b1b1f", mark: "♪" },
   { name: "Twitch",    url: "https://www.twitch.tv",     color: "#8a4fe6", mark: "T" },
-  { name: "Gcore",   url: "https://gcore.jsdelivr.net/gh/haa430281-glitch/Yoeylink@main/duckmath.svg#",       color: "#4553d9", mark: "Gcore" },
+  { name: "Discord",   url: "https://discord.com",       color: "#4553d9", mark: "D" },
   { name: "Instagram", url: "https://www.instagram.com", color: "#d6336c", mark: "I" },
   { name: "TSM Search", url: "search/index.html",         color: "#8b6cff", mark: "⌕", action: "search" }
 ];
@@ -2404,7 +2412,7 @@ document.addEventListener("keydown", function (e){ if (e.key === "Escape") dkPop
 $("dkStartBtn").addEventListener("click", dkPopClose);
 
 /* ===================== Browser app ===================== */
-var BW_BLOCK = ["google.com", "bing.com", "duckduckgo.com", "tiktok.com", "instagram.com", "facebook.com", "x.com", "twitter.com", "netflix.com", "discord.com", "reddit.com", "twitch.tv", "linkedin.com", "amazon.com", "spotify.com", "roblox.com", "snapchat.com", "pinterest.com", "github.com", "microsoft.com", "apple.com", "yahoo.com", "youtube.com", "whatsapp.com", "disneyplus.com", "hulu.com"];
+var BW_BLOCK = ["google.com", "bing.com", "duckduckgo.com", "tiktok.com", "instagram.com", "facebook.com", "x.com", "twitter.com", "netflix.com", "discord.com", "reddit.com", "twitch.tv", "linkedin.com", "amazon.com", "spotify.com", "roblox.com", "snapchat.com", "pinterest.com", "github.com", "microsoft.com", "apple.com", "yahoo.com", "youtube.com", "whatsapp.com", "disneyplus.com", "hulu.com", "tubitv.com", "pluto.tv", "max.com", "paramountplus.com", "peacocktv.com"];
 function bwBlocked(h){ return BW_BLOCK.some(function (d){ return h === d || h.slice(-d.length - 1) === "." + d; }); }
 function bwYouTube(u){
   var h = u.hostname.replace(/^www\./, ""), id = "";
@@ -2426,7 +2434,7 @@ function bwParse(text){
 }
 var BW_ICON = { back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>', fwd: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>', reload: '<svg viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5M18.5 9A7 7 0 0 0 6 7.5M5.5 15A7 7 0 0 0 18 16.5"/></svg>', home: '<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6.5 9.5V20h11V9.5"/></svg>', out: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>' };
 function bwShortcuts(){ var d = null; try { d = JSON.parse(lxStore("tsm_shortcuts") || "null"); } catch (e) {} if (Array.isArray(d)) return d;
-  return [{ n: "TSM Search", u: "tsm:search" }, { n: "Movies", u: "tsm:movies" }, { n: "Games", u: "tsm:games" }, { n: "Wikipedia", u: "https://en.wikipedia.org/" }, { n: "Internet Archive", u: "https://archive.org/" }, { n: "YouTube", u: "https://www.youtube.com/" }, { n: "TikTok", u: "https://www.tiktok.com/" }, { n: "Google", u: "https://www.google.com/" }]; }
+  return [{ n: "TSM Search", u: "tsm:search" }, { n: "Movies", u: "tsm:movies" }, { n: "Games", u: "tsm:games" }, { n: "Wikipedia", u: "https://en.wikipedia.org/" }, { n: "Internet Archive", u: "https://archive.org/" }, { n: "Tubi", u: "https://tubitv.com/" }, { n: "YouTube", u: "https://www.youtube.com/" }, { n: "TikTok", u: "https://www.tiktok.com/" }, { n: "Google", u: "https://www.google.com/" }]; }
 function dkBrowserBuild(body, win){
   body.classList.add("bw"); body.style.overflow = "hidden";
   var tabsEl = lxEl("div", "bw-tabs"), bar = lxEl("div", "bw-bar"), view = lxEl("div", "bw-view"), tabs = [], cur = null, uid = 0;
@@ -2508,13 +2516,18 @@ var MV_OPEN = [
   { id: "tos",    title: "Tears of Steel",  year: "2012", desc: "A group of warriors and scientists gather to save the world from an army of killer robots. A Blender Foundation open movie.", kind: "video", src: MV_G + "TearsOfSteel.mp4",    poster: MV_G + "images/TearsOfSteel.jpg" },
   { id: "ed",     title: "Elephants Dream", year: "2006", desc: "Two strange characters explore a capricious and seemingly infinite machine. The very first open movie, made with Blender.", kind: "video", src: MV_G + "ElephantsDream.mp4", poster: MV_G + "images/ElephantsDream.jpg" }
 ];
+var MV_TUBI = [
+  ["Movies", "movies", "#e5283a,#8a0f1f"], ["Action", "action movies", "#f0794c,#a23a14"], ["Comedy", "comedy", "#f6c23a,#c9831a"], ["Horror", "horror", "#7a1f9e,#2d0b45"],
+  ["Thriller", "thriller", "#3b82f6,#14327a"], ["Sci-Fi", "sci-fi", "#14b8a6,#0a5b52"], ["Drama", "drama", "#d6336c,#7a1540"], ["Romance", "romance", "#ff7ac0,#b0237c"],
+  ["Kids & Family", "kids family", "#2ea65a,#136a31"], ["Anime", "anime", "#8b6cff,#4a2fc0"], ["Crime", "crime", "#64748b,#27303f"], ["Documentary", "documentary", "#0ea5e9,#0a4f75"], ["TV Shows", "tv shows", "#f43f5e,#6b1020"]
+];
 var MV_ROWS = [
-  ["Trending free films", "collection:(feature_films) AND mediatype:(movies)"],
+  ["Cartoons & animation (in color)", "collection:(animationandcartoons) AND mediatype:(movies)"],
+  ["Classic films (many in black & white)", "collection:(feature_films) AND mediatype:(movies)"],
   ["Sci-fi & fantasy", 'collection:(feature_films) AND mediatype:(movies) AND subject:("science fiction")'],
   ["Horror classics", "collection:(feature_films) AND mediatype:(movies) AND subject:(horror)"],
   ["Comedy", "collection:(feature_films) AND mediatype:(movies) AND subject:(comedy)"],
-  ["Film noir, crime & mystery", 'collection:(feature_films) AND mediatype:(movies) AND subject:("film noir" OR crime OR mystery)'],
-  ["Cartoons & animation", "collection:(animationandcartoons) AND mediatype:(movies)"]
+  ["Film noir, crime & mystery", 'collection:(feature_films) AND mediatype:(movies) AND subject:("film noir" OR crime OR mystery)']
 ];
 function mvFetch(q, rows){
   var u = "https://archive.org/advancedsearch.php?q=" + encodeURIComponent(q) + "&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=description&fl%5B%5D=year&sort%5B%5D=downloads+desc&rows=" + (rows || 20) + "&page=1&output=json";
@@ -2542,9 +2555,9 @@ function dkOpenMovies(){
     var root = lxEl("div", "mv"); body.appendChild(root); body.style.overflow = "hidden";
     var top = lxEl("div", "mv-top"), logo = lxEl("button", "mv-logo", "TSM MOVIES"), nav = lxEl("div", "mv-nav"), q = lxEl("input", "mv-q");
     logo.type = "button"; q.type = "search"; q.placeholder = "Search free films"; q.setAttribute("aria-label", "Search films"); q.autocomplete = "off"; nav.innerHTML = "<b>Home</b><span>Free &amp; legal</span>";
-    var bFile = lxEl("button", "mv-tb", "▶ Play a file"), bLink = lxEl("button", "mv-tb", "Play a link"), fi = lxEl("input"); bFile.type = bLink.type = "button";
+    var bTubi = lxEl("button", "mv-tb tubi", "Watch on Tubi ↗"), bFile = lxEl("button", "mv-tb", "▶ Play a file"), bLink = lxEl("button", "mv-tb", "Play a link"), fi = lxEl("input"); bTubi.type = bFile.type = bLink.type = "button"; bTubi.title = "Free movies and TV shows with ads (opens Tubi in its own tab)";
     fi.type = "file"; fi.accept = "video/*,.mp4,.webm,.m4v,.mov,.ogv"; fi.hidden = true; q.style.marginLeft = "auto";
-    top.append(logo, nav, bFile, bLink, q, fi);
+    top.append(logo, nav, bTubi, bFile, bLink, q, fi);
     var lk = lxEl("form", "mv-link"), li = lxEl("input"), lb = lxEl("button", "mv-b p", "Play"); lk.hidden = true; li.type = "text"; li.placeholder = "Paste a YouTube, archive.org or video-file link"; li.setAttribute("aria-label", "Video link"); li.autocomplete = "off"; lb.type = "submit";
     lk.append(li, lb, lxEl("small", null, "Works with YouTube links, archive.org pages, and direct links to MP4 or WebM files."));
     var main = lxEl("div"); root.append(top, lk, main);
@@ -2579,7 +2592,10 @@ function dkOpenMovies(){
       hbg.style.backgroundImage = 'url("' + f.poster + '")'; hart.style.backgroundImage = 'url("' + f.poster + '")';
       var hp = lxEl("button", "mv-b p", "▶  Play"), hm = lxEl("button", "mv-b s", "More info"); hp.type = hm.type = "button"; hp.onclick = function (){ play(f); }; hm.onclick = function (){ detail(f); };
       var hb = lxEl("div"); hb.append(hp, hm); hin.append(lxEl("small", null, "FEATURED · FREE"), lxEl("h2", null, f.title), lxEl("p", null, f.desc), hb); hero.append(hbg, hart, hin); main.appendChild(hero);
-      var openHost = lxEl("div"); row(openHost, "Free to watch now", MV_OPEN); main.appendChild(openHost);
+      var tubi = lxEl("div"); tubi.appendChild(lxEl("div", "mv-h", "Watch on Tubi · free with ads")); var tr = lxEl("div", "mv-tubi");
+      MV_TUBI.forEach(function (g){ var c = g[2].split(","), b = lxEl("button", "mv-g", g[0]); b.type = "button"; b.style.background = "linear-gradient(135deg," + c[0] + "," + c[1] + ")"; b.title = "Open " + g[0] + " on Tubi"; b.onclick = function (){ window.open("https://tubitv.com/search/" + encodeURIComponent(g[1]), "_blank", "noopener"); }; tr.appendChild(b); });
+      tubi.append(tr, lxEl("div", "mv-tn", "Tubi has thousands of full-color movies and TV shows. It doesn’t allow other sites to show its player, so it opens in its own tab. Free with ads; available in the US and some other regions.")); main.appendChild(tubi);
+      var openHost = lxEl("div"); row(openHost, "Free to watch here now", MV_OPEN); main.appendChild(openHost);
       var arch = lxEl("div"); main.appendChild(arch); failed = false;
       MV_ROWS.forEach(function (rw, idx){
         var slot = lxEl("div"); arch.appendChild(slot);
@@ -2588,7 +2604,7 @@ function dkOpenMovies(){
           var er = lxEl("div", "mv-err", "Couldn’t load the Internet Archive catalogue. " + mvWhy(e) + " The films above still work."); var rt = lxEl("button", null, "Try again"); rt.type = "button"; rt.onclick = home; er.appendChild(rt); arch.prepend(er);
         });
       });
-      main.appendChild(lxEl("div", "mv-note", "TSM Movies shows free films: Blender open movies plus public-domain and openly licensed films from the Internet Archive. It doesn’t include new releases. Have your own video? Use “Play a file” or “Play a link”."));
+      main.appendChild(lxEl("div", "mv-note", "In this window: Blender open movies (in color) plus public-domain and openly licensed films from the Internet Archive, many of them black and white. For modern movies and TV shows, use Tubi above. Have your own video? Use “Play a file” or “Play a link”."));
     }
     var failed = false;
     function search(text){
@@ -2601,6 +2617,7 @@ function dkOpenMovies(){
     }
     q.addEventListener("keydown", function (e){ if (e.key === "Enter"){ e.preventDefault(); var v = q.value.trim(); if (v) search(v); else home(); } });
     logo.onclick = function (){ q.value = ""; home(); };
+    bTubi.onclick = function (){ window.open("https://tubitv.com/", "_blank", "noopener"); };
     bFile.onclick = function (){ fi.click(); };
     fi.onchange = function (){ var f = fi.files && fi.files[0]; if (!f) return; var u = URL.createObjectURL(f); play({ kind: "video", src: u, title: f.name, revoke: true }); fi.value = ""; };
     bLink.onclick = function (){ lk.hidden = !lk.hidden; if (!lk.hidden) li.focus(); };
