@@ -402,8 +402,8 @@ html.locked #lmode,html.fakeon #lmode{display:none !important}
 .sg{padding:16px;display:flex;flex-direction:column;gap:12px}.sg h3{font:700 13px var(--font);letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.55);margin-top:6px}
 .sg-row{display:flex;gap:8px;flex-wrap:wrap}.sg .lx-btn{padding:9px 14px}
 .wl-ui{display:flex;flex-direction:column;gap:12px}
-.wl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
-.wl-sw{height:62px;border:2px solid transparent;border-radius:12px;background:#111 center/cover;color:#fff;cursor:pointer;display:flex;align-items:flex-end;padding:0;overflow:hidden}
+.wl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px}
+.wl-sw{position:relative;height:74px;border:2px solid transparent;border-radius:12px;background:#111 center/cover;color:#fff;cursor:pointer;display:flex;align-items:flex-end;padding:0;overflow:hidden}
 .wl-sw span{display:block;width:100%;padding:3px 6px;background:rgba(0,0,0,.55);font:700 11.5px var(--font);text-align:left}
 .wl-sw:hover,.wl-sw:focus-visible{border-color:#fff;outline:none}
 .wl-r{display:flex;flex-direction:column;gap:4px;font:700 13px var(--font);color:rgba(255,255,255,.8)}
@@ -591,6 +591,10 @@ html.locked #lmode,html.fakeon #lmode{display:none !important}
 .mv-g:hover,.mv-g:focus-visible{transform:translateY(-5px) scale(1.05);box-shadow:0 14px 26px rgba(0,0,0,.6),0 0 0 2px #fff;outline:none}
 .mv-tn{margin:0 20px 6px;color:rgba(255,255,255,.55);font:600 12px/1.45 var(--font)}
 .mv-tb.tubi{background:linear-gradient(135deg,#ffd84d,#f5a623);border-color:transparent;color:#2a1a00}.mv-tb.tubi:hover{filter:brightness(1.08)}
+
+.wl-sw.on{border-color:#f0794c;box-shadow:0 0 0 2px rgba(240,121,76,.35)}
+.wl-sw.vid::before{content:"▶";position:absolute;left:8px;top:6px;font-size:10px;line-height:1;background:rgba(0,0,0,.6);border-radius:999px;padding:4px 5px 4px 6px}
+.wl-sw.vid{transition:transform .15s}.wl-sw.vid:hover{transform:translateY(-2px)}
 </style>
 </head>
 <body>
@@ -1796,7 +1800,7 @@ function lxChooser(canCancel){
 }
 function lxPickMode(m){
   LX.mode = m; lxStore("tsm_mode", m);
-  if (m === "desktop" && !lxStore("tsm_desk_wall")){ lxStore("tsm_desk_wall", "1"); LX.live = true; lxStore("tsm_live", "1"); if (!cfg.image){ cfg.image = WALLS[0].url; cfg.dim = Math.min(cfg.dim, .12); applyBg(); saveCfg(); fillControls(); } }
+  if (m === "desktop" && !lxStore("tsm_desk_wall")){ lxStore("tsm_desk_wall", "1"); LX.live = true; lxStore("tsm_live", "1"); }
   $("lmode").classList.remove("show"); $("lload").classList.add("show");
   setTimeout(function (){
     $("lload").classList.remove("show"); lxSess("tsm_profile", "1"); lxLaunchInert(false);
@@ -1827,21 +1831,19 @@ var WALLS = [
 ];
 function lxWallUI(box){
   box.textContent = ""; box.classList.add("wl-ui");
-  var grid = lxEl("div", "wl-grid");
-  WALLS.forEach(function (w){
-    var b = lxEl("button", "wl-sw"); b.type = "button"; b.style.backgroundImage = 'url("' + w.url + '")'; b.setAttribute("aria-label", w.name + " wallpaper"); b.appendChild(lxEl("span", null, w.name));
-    b.onclick = function (){ LX.live = false; lxStore("tsm_live", "0"); dkLiveSync(); cfg.image = w.url; cfg.dim = Math.min(cfg.dim, .12); applyBg(); saveCfg(); fillControls(); dim.value = cfg.dim; url.value = ""; };
-    grid.appendChild(b);
-  });
-  if (LX.mode === "desktop"){
-    var lv = lxEl("button", "wl-sw"); lv.type = "button"; lv.setAttribute("aria-label", "Live smoke wallpaper"); lv.style.backgroundImage = "radial-gradient(circle at 42% 52%,#ff9a62 0,rgba(255,154,98,0) 24%),radial-gradient(circle at 58% 32%,#e21f3a 0,rgba(226,31,58,0) 62%),#050206";
-    lv.appendChild(lxEl("span", null, "Live smoke")); lv.onclick = function (){ LX.live = true; WV.kind = "smoke"; lxStore("tsm_live", "1"); lxStore("tsm_wallkind", "smoke"); dkLiveSync(); };
-    grid.insertBefore(lv, grid.firstChild);
+  var grid = lxEl("div", "wl-grid"), marks = [];
+  function mark(){ marks.forEach(function (m){ m[0].classList.toggle("on", m[1]()); }); }
+  window.wallMark = mark;
+  function sw(label, aria, bg, cls, on, fn){
+    var b = lxEl("button", "wl-sw" + (cls ? " " + cls : "")); b.type = "button"; b.setAttribute("aria-label", aria); if (bg) b.style.backgroundImage = bg; b.appendChild(lxEl("span", null, label));
+    b.onclick = function (){ fn(); mark(); }; marks.push([b, on]); grid.appendChild(b); return b;
   }
-  var none = lxEl("button", "wl-sw"); none.type = "button"; none.setAttribute("aria-label", "No wallpaper image"); none.appendChild(lxEl("span", null, "No image"));
-  none.onclick = function (){ LX.live = false; lxStore("tsm_live", "0"); dkLiveSync(); cfg.image = ""; applyBg(); saveCfg(); fillControls(); url.value = ""; }; grid.appendChild(none);
+  var isVid = function (id){ return function (){ return LX.live && WV.kind === "video" && WV.mode === "preset" && WV.preset === id; }; };
+  WALL_VIDEOS.forEach(function (w){ sw(w.name, w.name + " video wallpaper", 'url("' + w.poster + '")', "vid", isVid(w.id), function (){ wallSetPreset(w); vname.textContent = "Now playing: " + w.name; vu.value = ""; }); });
+  if (LX.mode === "desktop") sw("Live smoke", "Live smoke wallpaper", "radial-gradient(circle at 42% 52%,#ff9a62 0,rgba(255,154,98,0) 24%),radial-gradient(circle at 58% 32%,#e21f3a 0,rgba(226,31,58,0) 62%),#050206", "", function (){ return LX.live && WV.kind !== "video"; }, function (){ LX.live = true; WV.kind = "smoke"; lxStore("tsm_live", "1"); lxStore("tsm_wallkind", "smoke"); dkLiveSync(); });
+  sw("Plain", "Plain background, no picture", "", "", function (){ return !LX.live; }, function (){ LX.live = false; lxStore("tsm_live", "0"); dkLiveSync(); cfg.image = ""; applyBg(); saveCfg(); fillControls(); url.value = ""; });
   var row = lxEl("div", "sg-row"); var up = lxEl("button", "lx-btn", "Upload your own image"); up.type = "button"; up.onclick = function (){ $("sFile").click(); };
-  var more = lxEl("button", "lx-btn ghost", "More background options"); more.type = "button"; more.onclick = function (e){ e.stopPropagation(); $("lwall").classList.remove("show"); lxLaunchInert(false); togglePanel(true); };
+  var more = lxEl("button", "lx-btn ghost", "More background options"); more.type = "button"; more.onclick = function (e){ e.stopPropagation(); var dlg = $("lwall"); if (dlg) dlg.classList.remove("show"); lxLaunchInert(false); togglePanel(true); };
   row.append(up, more);
   var r1 = lxEl("label", "wl-r", "Or paste an image address"); var url = lxEl("input"); url.type = "text"; url.placeholder = "https://…"; url.autocomplete = "off"; url.spellcheck = false; r1.appendChild(url);
   url.value = cfg.image && cfg.image.indexOf("data:") !== 0 ? cfg.image : "";
@@ -1855,12 +1857,12 @@ function lxWallUI(box){
   var note = lxEl("div", "wl-note"); note.id = "lwNote";
   $("sFile").addEventListener("change", function (){ setTimeout(function (){ note.textContent = $("sNote").textContent; url.value = ""; }, 400); });
   var vbox = lxEl("div", "wl-vid"), vb = lxEl("div", "sg-row"), vf = lxEl("input"), vup = lxEl("button", "lx-btn", "Upload a video"), vrm = lxEl("button", "lx-btn ghost", "Remove video");
-  vf.type = "file"; vf.accept = "video/*,.mp4,.webm,.mov,.m4v,.ogv"; vf.hidden = true; vup.type = vrm.type = "button"; vup.onclick = function (){ vf.click(); }; vrm.onclick = function (){ wallClearVideo(); vname.textContent = ""; vu.value = ""; };
-  vf.onchange = function (){ if (vf.files && vf.files[0]){ vu.value = ""; wallSetFile(vf.files[0]); vname.textContent = "Now playing: " + vf.files[0].name; vf.value = ""; } };
+  vf.type = "file"; vf.accept = "video/*,.mp4,.webm,.mov,.m4v,.ogv"; vf.hidden = true; vup.type = vrm.type = "button"; vup.onclick = function (){ vf.click(); }; vrm.onclick = function (){ wallClearVideo(); vname.textContent = ""; vu.value = ""; mark(); };
+  vf.onchange = function (){ if (vf.files && vf.files[0]){ vu.value = ""; wallSetFile(vf.files[0]); vname.textContent = "Now playing: " + vf.files[0].name; vf.value = ""; mark(); } };
   var vname = lxEl("small", null, WV.src ? "Now playing: " + (WV.name || "video") : ""), vr = lxEl("label", "wl-r", "Or paste a video link"), vu = lxEl("input"); vu.type = "text"; vu.placeholder = "https://…/video.mp4"; vu.autocomplete = "off"; vu.spellcheck = false; vr.appendChild(vu);
-  vu.onchange = function (){ wallSetUrl(vu.value); vname.textContent = "Now playing: " + vu.value; };
-  vb.append(vup, vrm, vf); vbox.append(lxEl("b", null, "Video wallpaper"), lxEl("small", null, "Use an MP4 or WebM, up to 4K. It plays muted on a loop behind everything and is saved in this browser. 4K needs a fast computer, so if it stutters try a 1080p copy."), vb, vname, vr);
-  box.append(grid, vbox, row, r1, r2, r3, note);
+  vu.onchange = function (){ wallSetUrl(vu.value); vname.textContent = "Now playing: " + vu.value; mark(); };
+  vb.append(vup, vrm, vf); vbox.append(lxEl("b", null, "Your own video wallpaper"), lxEl("small", null, "Or use your own: an MP4 or WebM, up to 4K. It plays muted on a loop behind everything and is saved in this browser. 4K needs a fast computer, so if it stutters try a 1080p copy."), vb, vname, vr);
+  box.append(grid, vbox, row, r1, r2, r3, note); mark();
 }
 function lxWallOpen(){
   var w = $("lwall");
@@ -2298,7 +2300,15 @@ function dkLiveStart(cv, still){
 function dkLiveStop(){ DKL.on = false; cancelAnimationFrame(DKL.raf); }
 
 /* ---- video wallpaper (MP4 / WebM, any size up to 4K): saved in this browser with IndexedDB ---- */
-var WV = { kind: lxStore("tsm_wallkind") === "video" ? "video" : "smoke", src: "", name: "", mode: lxStore("tsm_wallv") || "", blobUrl: "" };
+/* the wallpapers people can just pick (files live in the wallpapers/ folder next to index.html) */
+var WALL_VIDEOS = [
+  { id: "space",    name: "Space",    src: "wallpapers/space.mp4",    poster: "wallpapers/space.jpg" },
+  { id: "boat",     name: "Boat",     src: "wallpapers/boat.mp4",     poster: "wallpapers/boat.jpg" },
+  { id: "monster",  name: "Monster",  src: "wallpapers/monster.mp4",  poster: "wallpapers/monster.jpg" },
+  { id: "hd",       name: "HD",       src: "wallpapers/hd.mp4",       poster: "wallpapers/hd.jpg" },
+  { id: "hd_alpha", name: "HD Alpha", src: "wallpapers/hd_alpha.mp4", poster: "wallpapers/hd_alpha.jpg" }
+];
+var WV = { kind: lxStore("tsm_wallkind") === "video" ? "video" : "smoke", src: "", name: "", mode: lxStore("tsm_wallv") || "", blobUrl: "", preset: "", poster: "" };
 function idbOpen(){ return new Promise(function (res, rej){ try { var r = indexedDB.open("tsm", 1); r.onupgradeneeded = function (){ r.result.createObjectStore("kv"); }; r.onsuccess = function (){ res(r.result); }; r.onerror = function (){ rej(r.error); }; } catch (e) { rej(e); } }); }
 function idbPut(k, v){ return idbOpen().then(function (db){ return new Promise(function (res, rej){ var tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put(v, k); tx.oncomplete = function (){ res(); }; tx.onerror = tx.onabort = function (){ rej(tx.error); }; }); }); }
 function idbGet(k){ return idbOpen().then(function (db){ return new Promise(function (res, rej){ var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function (){ res(q.result); }; q.onerror = function (){ rej(q.error); }; }); }); }
@@ -2315,7 +2325,7 @@ function dkLiveSync(){
   var wantVid = home && LX.live && WV.kind === "video" && !!WV.src;
   var wantSmoke = home && LX.live && LX.mode === "desktop" && !wantVid && WV.kind !== "video";
   if (wantVid){
-    if (vd.getAttribute("data-src") !== WV.src){ vd.setAttribute("data-src", WV.src); vd.src = WV.src; }
+    if (vd.getAttribute("data-src") !== WV.src){ vd.setAttribute("data-src", WV.src); if (WV.poster) vd.setAttribute("poster", WV.poster); else vd.removeAttribute("poster"); vd.src = WV.src; }
     vd.style.display = "block"; wallVidDim();
     if (reduce) { try { vd.pause(); } catch (e) {} } else { var pr = vd.play(); if (pr && pr.catch) pr.catch(function (){}); }
   } else { vd.style.display = "none"; try { vd.pause(); } catch (e) {} }
@@ -2323,30 +2333,38 @@ function dkLiveSync(){
 }
 $("bgvid").addEventListener("error", function (){
   if (!WV.src) return; var bad = WV.mode;
-  wallNote("That video couldn’t be played. Use an MP4 (H.264) or WebM file, and for a link use a direct https address to the file.");
-  WV.src = ""; WV.kind = "smoke"; lxStore("tsm_wallkind", "smoke"); if (bad === "url"){ lxStore("tsm_wallv_url", ""); lxStore("tsm_wallv", ""); WV.mode = ""; } dkLiveSync();
+  wallNote(bad === "preset" ? "That wallpaper couldn’t load. Make sure the wallpapers folder was uploaded next to index.html." : "That video couldn’t be played. Use an MP4 (H.264) or WebM file, and for a link use a direct https address to the file.");
+  WV.src = ""; WV.kind = "smoke"; lxStore("tsm_wallkind", "smoke"); if (bad === "url" || bad === "preset"){ lxStore("tsm_wallv_url", ""); lxStore("tsm_wallv", ""); WV.mode = ""; WV.preset = ""; WV.poster = ""; } dkLiveSync(); if (typeof wallMark === "function") wallMark();
 });
 document.addEventListener("visibilitychange", function (){ var v = $("bgvid"); if (!v || v.style.display === "none") return; if (document.hidden) v.pause(); else dkLiveSync(); });
 function wallUseVideo(){ LX.live = true; WV.kind = "video"; lxStore("tsm_live", "1"); lxStore("tsm_wallkind", "video"); cfg.dim = Math.min(cfg.dim, .12); applyBg(); saveCfg(); fillControls(); dkLiveSync(); }
+function wallSetPreset(w){
+  if (WV.blobUrl){ URL.revokeObjectURL(WV.blobUrl); WV.blobUrl = ""; }
+  WV.src = w.src; WV.name = w.name; WV.mode = "preset"; WV.preset = w.id; WV.poster = w.poster; lxStore("tsm_wallv", "preset"); lxStore("tsm_wallv_url", w.id); idbDel("wallvideo");
+  wallUseVideo(); wallNote("Playing “" + w.name + "”.");
+}
 function wallSetFile(file){
   if (!file) return;
   if (!/^video\//.test(file.type) && !/\.(mp4|webm|mov|m4v|ogv)$/i.test(file.name)){ wallNote("That doesn’t look like a video. Pick an MP4 or WebM file."); return; }
   if (WV.blobUrl) URL.revokeObjectURL(WV.blobUrl);
-  WV.blobUrl = URL.createObjectURL(file); WV.src = WV.blobUrl; WV.name = file.name; WV.mode = "file"; lxStore("tsm_wallv", "file"); lxStore("tsm_wallv_url", "");
+  WV.blobUrl = URL.createObjectURL(file); WV.src = WV.blobUrl; WV.name = file.name; WV.mode = "file"; WV.preset = ""; WV.poster = ""; lxStore("tsm_wallv", "file"); lxStore("tsm_wallv_url", "");
   wallUseVideo(); wallNote("Playing “" + file.name + "”. Saving it in this browser…");
   idbPut("wallvideo", { blob: file, name: file.name, size: file.size }).then(function (){ wallNote("Saved. “" + file.name + "” will play every time you open TSM."); }, function (){ wallNote("Playing now, but this browser wouldn’t save such a large file, so you’ll need to pick it again next time."); });
 }
 function wallSetUrl(u){
   u = (u || "").trim(); if (!/^https:\/\/\S+$/i.test(u)){ wallNote("Paste a direct https:// link to an MP4 or WebM file."); return; }
   if (WV.blobUrl){ URL.revokeObjectURL(WV.blobUrl); WV.blobUrl = ""; }
-  WV.src = u; WV.name = u; WV.mode = "url"; lxStore("tsm_wallv", "url"); lxStore("tsm_wallv_url", u); idbDel("wallvideo"); wallUseVideo(); wallNote("Loading the video…");
+  WV.src = u; WV.name = u; WV.mode = "url"; WV.preset = ""; WV.poster = ""; lxStore("tsm_wallv", "url"); lxStore("tsm_wallv_url", u); idbDel("wallvideo"); wallUseVideo(); wallNote("Loading the video…");
 }
 function wallClearVideo(){
   if (WV.blobUrl){ URL.revokeObjectURL(WV.blobUrl); WV.blobUrl = ""; }
-  WV.src = ""; WV.name = ""; WV.mode = ""; WV.kind = "smoke"; lxStore("tsm_wallv", ""); lxStore("tsm_wallv_url", ""); lxStore("tsm_wallkind", "smoke"); idbDel("wallvideo"); dkLiveSync(); wallNote("Video wallpaper removed.");
+  WV.src = ""; WV.name = ""; WV.mode = ""; WV.preset = ""; WV.poster = ""; WV.kind = "smoke"; lxStore("tsm_wallv", ""); lxStore("tsm_wallv_url", ""); lxStore("tsm_wallkind", "smoke"); idbDel("wallvideo"); dkLiveSync(); wallNote("Video wallpaper removed.");
 }
 function wallVideoInit(){
-  if (WV.mode === "url"){ WV.src = lxStore("tsm_wallv_url") || ""; WV.name = WV.src; dkLiveSync(); }
+  if (WV.mode === "preset"){
+    var pw = WALL_VIDEOS.filter(function (w){ return w.id === lxStore("tsm_wallv_url"); })[0];
+    if (pw){ WV.src = pw.src; WV.name = pw.name; WV.preset = pw.id; WV.poster = pw.poster; dkLiveSync(); }
+  } else if (WV.mode === "url"){ WV.src = lxStore("tsm_wallv_url") || ""; WV.name = WV.src; dkLiveSync(); }
   else if (WV.mode === "file"){
     idbGet("wallvideo").then(function (rec){ if (rec && rec.blob){ WV.blobUrl = URL.createObjectURL(rec.blob); WV.src = WV.blobUrl; WV.name = rec.name || "video"; dkLiveSync(); } }, function (){});
   }
