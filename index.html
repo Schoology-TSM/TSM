@@ -911,6 +911,9 @@ const GAMES = [
   { title: "Geometry Dash", url: "geometry-dash/index.html?sw=0", category: "Arcade", image: "https://cdn.jsdelivr.net/gh/Ale7208/geometry-dash-wasm@main/ref/thumbnail2.png" },
   { title: "PvZ Modded", url: "pvzm/game/index.html", category: "Strategy", image: "pvzm.jpg" },
   { title: "Deadshot", url: "deadshot/index.html", category: "Shooter", image: "deadshot.jpg" },
+  { title: "Supercar Battle Royale", url: "race-survival/index.html", category: "Racing",  image: "race-survival.jpg" },
+  { title: "Golf Orbit",             url: "golf-orbit/index.html",    category: "Sports",  image: "golf-orbit.jpg" },
+  { title: "Spacebar Clicker",       url: "spacebar/index.html",      category: "Idle",    image: "spacebar.jpg" },
   { title: "TSM Search", url: "search/index.html", category: "Tools", image: "tsm-search.jpg" }
 ];
 /* ============================================= */
@@ -984,7 +987,7 @@ function route(){
     $("ptitle").textContent = g.title;
     $("newtab").href = g.url;
     const f = document.createElement("iframe");
-    f.src = g.url; f.title = g.title; f.allow = "fullscreen; gamepad; autoplay; camera"; f.allowFullscreen = true;
+    f.src = g.url; f.title = g.title; f.allow = "fullscreen; gamepad; autoplay; camera"; f.addEventListener("load", function (){ try { f.focus(); } catch (e) {} }); f.allowFullscreen = true;
     $("frame").appendChild(f);
     document.title = g.title + " | TSM Games";
   } else document.title = web ? "Browser | TSM Games" : gv ? "Games | TSM Games" : lv ? "Links | TSM Games" : "TSM Launcher";
@@ -2019,7 +2022,7 @@ function dkOpenGame(i){
   var g = GAMES[i]; if (!g) return;
   var im = g.image || ""; var st = lxStats(); st.sessions++; st.recent = [g.title].concat(st.recent.filter(function (x){ return x !== g.title; })).slice(0, 8); lxSave(st);
   return dkWin("game-" + i, "game", g.title, tint(g.title), "games", function (body){
-    var f = document.createElement("iframe"); f.src = g.url; f.title = g.title; f.allow = "fullscreen; gamepad; autoplay; camera"; f.allowFullscreen = true; body.appendChild(f);
+    var f = document.createElement("iframe"); f.src = g.url; f.title = g.title; f.allow = "fullscreen; gamepad; autoplay; camera"; f.addEventListener("load", function (){ try { f.focus(); } catch (e) {} }); f.allowFullscreen = true; body.appendChild(f);
   }, { w: 960, h: 600, img: im, newTab: g.url });
 }
 function dkOpenGames(){
