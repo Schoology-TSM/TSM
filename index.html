@@ -4987,13 +4987,14 @@ function dkOpenMovies(){
     logo.type = "button"; q.type = "search"; q.placeholder = "Search free films"; q.setAttribute("aria-label", "Search films"); q.autocomplete = "off"; nav.innerHTML = "<b>Home</b><span>Free &amp; legal</span>";
     var bAdd = lxEl("button", "mv-tb", "+ Add Movie"); bAdd.type = "button"; q.style.marginLeft = "auto";
     top.append(logo, nav, bAdd, q);
+    var localLargeMovies = [];
     var addForm = lxEl("form", "mv-link"), addTitle = lxEl("input"), addUrl = lxEl("input"), addDesc = lxEl("input"), addSubmit = lxEl("button", "mv-b p", "Submit for approval");
     addForm.hidden = true; addTitle.placeholder = "Movie or show title"; addTitle.maxLength = 120; addTitle.required = true;
     addUrl.placeholder = "YouTube or Internet Archive link"; addUrl.type = "url"; addUrl.required = true;
     addDesc.placeholder = "Description (optional)"; addDesc.maxLength = 500;
     addSubmit.type = "submit"; var addFile = lxEl("input"); addFile.type = "file"; addFile.accept = "video/*,.mp4,.webm,.m4v,.mov"; addFile.setAttribute("aria-label","Choose a local video");
     addUrl.required = false; addUrl.type = "text";
-    addForm.append(addTitle, addFile, addUrl, addDesc, addSubmit, lxEl("small", null, "Upload an authorized video (up to 50 MB) or submit a permitted link. Shared videos require approval."));
+    addForm.append(addTitle, addFile, addUrl, addDesc, addSubmit, lxEl("small", null, "Videos up to 50 MB can be shared after approval. Larger videos play locally until refresh."));
     var status = lxEl("div", "mv-note"); status.hidden = true;
     var main = lxEl("div"); root.append(top, addForm, status, main);
     bAdd.onclick = function(){ addForm.hidden = !addForm.hidden; if (!addForm.hidden) addTitle.focus(); };
@@ -5087,6 +5088,18 @@ function dkOpenMovies(){
           }).catch(function(){ sharedGrid.textContent = ""; sharedGrid.appendChild(lxEl("div", "mv-err", "Couldn’t load the shared catalog. Check the Supabase table and permissions.")); });
       }
       loadShared();
+      if (localLargeMovies.length) {
+        var local = lxEl("div"), lg = lxEl("div", "mv-grid");
+        local.append(lxEl("div", "mv-h", "Local videos · this session"), lg);
+        localLargeMovies.forEach(function(item){
+          var b = lxEl("button", "mv-c"); b.type = "button";
+          var art = lxEl("i"); art.style.background = "linear-gradient(135deg,#25365c,#111827)";
+          b.append(art, lxEl("span", null, item.title));
+          b.onclick = function(){ play({kind:"video",src:URL.createObjectURL(item.file),title:item.title,revoke:true}); };
+          lg.appendChild(b);
+        });
+        main.appendChild(local);
+      }
       var tubi = lxEl("div"); tubi.appendChild(lxEl("div", "mv-h", "Watch on Tubi · free with ads")); var tr = lxEl("div", "mv-tubi");
       MV_TUBI.forEach(function (g){ var c = g[2].split(","), b = lxEl("button", "mv-g", g[0]); b.type = "button"; b.style.background = "linear-gradient(135deg," + c[0] + "," + c[1] + ")"; b.title = "Open " + g[0] + " on Tubi"; b.onclick = function (){ window.open("https://tubitv.com/search/" + encodeURIComponent(g[1]), "_blank", "noopener"); }; tr.appendChild(b); });
       tubi.append(tr, lxEl("div", "mv-tn", "Tubi has thousands of full-color movies and TV shows. It doesn’t allow other sites to show its player, so it opens in its own tab. Free with ads; available in the US and some other regions.")); main.appendChild(tubi);
@@ -5119,9 +5132,15 @@ function dkOpenMovies(){
       if (addFile.files.length) {
         var file = addFile.files[0], title = addTitle.value.trim();
         if (!title) return;
-        if (file.size > 50 * 1024 * 1024) { status.hidden = false; status.textContent = "This upload exceeds the 50 MB limit. Use a smaller authorized video."; return; }
+        
         var ext = (file.name.split(".").pop() || "mp4").toLowerCase();
         if (!["mp4","webm","m4v","mov"].includes(ext)) { status.hidden = false; status.textContent = "Choose an MP4, WebM, M4V or MOV video."; return; }
+        if (file.size > 50 * 1024 * 1024) {
+          localLargeMovies.push({title:title, file:file});
+          addForm.reset(); addForm.hidden = true; status.hidden = false;
+          status.textContent = "Large video added locally for this session only.";
+          home(); return;
+        }
         var key = "videos/" + crypto.randomUUID() + "." + ext;
         addSubmit.disabled = true; status.hidden = false; status.textContent = "Uploading video…";
         var headers = {"apikey":MV_SUPABASE_KEY,"Authorization":"Bearer " + MV_SUPABASE_KEY};
