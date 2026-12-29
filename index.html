@@ -2537,6 +2537,14 @@ var MV_OPEN = [
   { id: "tos",    title: "Tears of Steel",  year: "2012", desc: "A group of warriors and scientists gather to save the world from an army of killer robots. A Blender Foundation open movie.", kind: "video", src: MV_G + "TearsOfSteel.mp4",    poster: MV_G + "images/TearsOfSteel.jpg" },
   { id: "ed",     title: "Elephants Dream", year: "2006", desc: "Two strange characters explore a capricious and seemingly infinite machine. The very first open movie, made with Blender.", kind: "video", src: MV_G + "ElephantsDream.mp4", poster: MV_G + "images/ElephantsDream.jpg" }
 ];
+// Official viewing pages. Availability and subscriptions vary.
+var MV_FEATURED = [
+  {title:"The Mentalist", type:"TV Show", url:"https://www.hulu.com/series/the-mentalist-edad347e-de7d-45f5-bbce-b5dbf7485382"},
+  {title:"Henry Danger", type:"TV Show", url:"https://www.paramountplus.com/shows/henry-danger/"},
+  {title:"The Thundermans", type:"TV Show", url:"https://www.paramountplus.com/shows/the-thundermans/"},
+  {title:"The Super Mario Bros. Movie", type:"Movie", url:"https://www.peacocktv.com/stream-movies/the-super-mario-bros-movie"},
+  {title:"Avengers: Doomsday", type:"Movie · theatrical", url:"https://www.disneyplus.com/explore/articles/avengers-doomsday"}
+];
 var MV_TUBI = [
   ["Movies", "movies", "#e5283a,#8a0f1f"], ["Action", "action movies", "#f0794c,#a23a14"], ["Comedy", "comedy", "#f6c23a,#c9831a"], ["Horror", "horror", "#7a1f9e,#2d0b45"],
   ["Thriller", "thriller", "#3b82f6,#14327a"], ["Sci-Fi", "sci-fi", "#14b8a6,#0a5b52"], ["Drama", "drama", "#d6336c,#7a1540"], ["Romance", "romance", "#ff7ac0,#b0237c"],
@@ -2622,6 +2630,20 @@ function dkOpenMovies(){
       l.onclick = function (){ r.scrollBy({ left: -r.clientWidth * .8 }); }; rr.onclick = function (){ r.scrollBy({ left: r.clientWidth * .8 }); };
       list.forEach(function (m){ r.appendChild(poster(m)); }); wrap.append(l, r, rr); host.append(h, wrap);
     }
+    function featured(host, items){
+      if (!items.length) return;
+      var section = lxEl("div"), grid = lxEl("div", "mv-grid");
+      section.append(lxEl("div", "mv-h", "Your watchlist · official links"), grid);
+      items.forEach(function(m){
+        var b = lxEl("button", "mv-c"); b.type = "button";
+        var art = lxEl("i"); art.style.background = "linear-gradient(135deg,#25365c,#111827)";
+        art.style.display = "grid"; art.style.placeItems = "center"; art.textContent = m.type.indexOf("TV") === 0 ? "TV" : "MOVIE";
+        b.append(art, lxEl("span", null, m.title + " · " + m.type + " ↗"));
+        b.onclick = function(){ window.open(m.url, "_blank", "noopener"); }; grid.appendChild(b);
+      });
+      section.appendChild(lxEl("div", "mv-tn", "Official pages open in a new tab. Subscriptions may be required. These titles do not play inside TSM."));
+      host.appendChild(section);
+    }
     function home(){
       main.textContent = "";
       var f = MV_OPEN[0], hero = lxEl("div", "mv-hero"), hbg = lxEl("div", "mv-hbg"), hin = lxEl("div", "mv-hin"), hart = lxEl("div", "mv-hart");
@@ -2631,6 +2653,7 @@ function dkOpenMovies(){
       var tubi = lxEl("div"); tubi.appendChild(lxEl("div", "mv-h", "Watch on Tubi · free with ads")); var tr = lxEl("div", "mv-tubi");
       MV_TUBI.forEach(function (g){ var c = g[2].split(","), b = lxEl("button", "mv-g", g[0]); b.type = "button"; b.style.background = "linear-gradient(135deg," + c[0] + "," + c[1] + ")"; b.title = "Open " + g[0] + " on Tubi"; b.onclick = function (){ window.open("https://tubitv.com/search/" + encodeURIComponent(g[1]), "_blank", "noopener"); }; tr.appendChild(b); });
       tubi.append(tr, lxEl("div", "mv-tn", "Tubi has thousands of full-color movies and TV shows. It doesn’t allow other sites to show its player, so it opens in its own tab. Free with ads; available in the US and some other regions.")); main.appendChild(tubi);
+      featured(main, MV_FEATURED);
       var openHost = lxEl("div"); row(openHost, "Free to watch here now", MV_OPEN); main.appendChild(openHost);
       var arch = lxEl("div"); main.appendChild(arch); failed = false;
       MV_ROWS.forEach(function (rw, idx){
@@ -2646,10 +2669,11 @@ function dkOpenMovies(){
     function search(text){
       main.textContent = ""; main.appendChild(lxEl("div", "mv-h", "Results for “" + text + "”")); var g = lxEl("div", "mv-grid"); g.appendChild(lxEl("div", "mv-err", "Searching…")); main.appendChild(g);
       var clean = text.replace(/["()\\:]/g, " ").replace(/\s+/g, " ").trim(); if (!clean){ home(); return; }
+      var matches = MV_FEATURED.filter(function(m){ return m.title.toLowerCase().indexOf(clean.toLowerCase()) > -1; });
       var own = MV_OPEN.filter(function (m){ return m.title.toLowerCase().indexOf(clean.toLowerCase()) > -1; });
       mvFetch("(" + clean + ") AND mediatype:(movies) AND (collection:(feature_films) OR collection:(animationandcartoons))", 40).then(function (list){
-        g.textContent = ""; var all = own.concat(list); if (!all.length) g.appendChild(lxEl("div", "mv-err", "No free films found. Try another title or a genre like “western”.")); all.forEach(function (m){ g.appendChild(poster(m)); });
-      }).catch(function (e){ g.textContent = ""; own.forEach(function (m){ g.appendChild(poster(m)); }); g.appendChild(lxEl("div", "mv-err", "Couldn’t search the Internet Archive. " + mvWhy(e))); });
+        g.textContent = ""; var all = own.concat(list); if (!all.length && !matches.length) g.appendChild(lxEl("div", "mv-err", "No free films found. Try another title or a genre like “western”.")); all.forEach(function (m){ g.appendChild(poster(m)); }); if (matches.length) featured(main, matches);
+      }).catch(function (e){ g.textContent = ""; own.forEach(function (m){ g.appendChild(poster(m)); }); if (matches.length) featured(main, matches); g.appendChild(lxEl("div", "mv-err", "Couldn’t search the Internet Archive. " + mvWhy(e))); });
     }
     q.addEventListener("keydown", function (e){ if (e.key === "Enter"){ e.preventDefault(); var v = q.value.trim(); if (v) search(v); else home(); } });
     logo.onclick = function (){ q.value = ""; home(); };
