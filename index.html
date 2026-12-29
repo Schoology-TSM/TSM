@@ -4922,6 +4922,8 @@ var MV_OPEN = [
 ];
 // Local watchlist: select videos you have permission to play.
 var MV_FEATURED = [
+  {title:"Buddy", type:"Movie", drive:"1OaFXNN2xgbJosB7Fo1IFyjdfeIr-Bsre"},
+  {title:"Minions and Monsters", type:"Movie", drive:"1BgXeqKk62ma224yrtpFm00idwYJsGCAw"},
   {title:"Toy Story 5", type:"Movie", drive:"1VlPVzO_FbC1ug4mJBH-9oSCTTw5WxuaA"},
   {title:"Avatar: Fire and Ash", type:"Movie", drive:"1tkg6jYQ-_kuavxWQM_MnfOi9C0PbeGu2"},
   {title:"Moana (Live Action)", type:"Movie", drive:"1XLdKGpMuEWigIZzJFG2UqlF9Ln3MGzQp"},
@@ -5047,7 +5049,7 @@ function dkOpenMovies(){
         var b = lxEl("button", "mv-c"); b.type = "button";
         var art = lxEl("i"); art.style.background = "linear-gradient(135deg,#25365c,#111827)";
         art.style.display = "grid"; art.style.placeItems = "center"; art.textContent = m.type === "TV Show" ? "TV" : "MOVIE";
-        var posterTitles = {"Toy Story 5":"Toy Story 5","Avatar: Fire and Ash":"Avatar: Fire and Ash","Moana (Live Action)":"Moana (2026 film)","Spider-Man: Brand New Day":"Spider-Man: Brand New Day","Hoppers":"Hoppers (film)","Fantastic Four: First Steps":"The Fantastic Four: First Steps","Goat":"Goat (2026 film)","Bolt":"Bolt (2008 film)","Free Guy":"Free Guy","M3GAN":"M3GAN","The Super Mario Galaxy Movie":"The Super Mario Galaxy Movie","The King of Kings":"The King of Kings (2025 film)","Happy Gilmore":"Happy Gilmore","The Mentalist":"The Mentalist","Henry Danger":"Henry Danger","The Thundermans":"The Thundermans","The Super Mario Bros. Movie":"The Super Mario Bros. Movie","Avengers: Doomsday":"Avengers: Doomsday"};
+        var posterTitles = {"Buddy":"Buddy (film)","Minions and Monsters":"Minions & Monsters","Toy Story 5":"Toy Story 5","Avatar: Fire and Ash":"Avatar: Fire and Ash","Moana (Live Action)":"Moana (2026 film)","Spider-Man: Brand New Day":"Spider-Man: Brand New Day","Hoppers":"Hoppers (film)","Fantastic Four: First Steps":"The Fantastic Four: First Steps","Goat":"Goat (2026 film)","Bolt":"Bolt (2008 film)","Free Guy":"Free Guy","M3GAN":"M3GAN","The Super Mario Galaxy Movie":"The Super Mario Galaxy Movie","The King of Kings":"The King of Kings (2025 film)","Happy Gilmore":"Happy Gilmore","The Mentalist":"The Mentalist","Henry Danger":"Henry Danger","The Thundermans":"The Thundermans","The Super Mario Bros. Movie":"The Super Mario Bros. Movie","Avengers: Doomsday":"Avengers: Doomsday"};
         var pt = posterTitles[m.title];
         if (pt) {
           fetch("https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&format=json&origin=*&pithumbsize=500&redirects=1&titles="+encodeURIComponent(pt))
