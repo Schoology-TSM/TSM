@@ -2537,14 +2537,15 @@ var MV_OPEN = [
   { id: "tos",    title: "Tears of Steel",  year: "2012", desc: "A group of warriors and scientists gather to save the world from an army of killer robots. A Blender Foundation open movie.", kind: "video", src: MV_G + "TearsOfSteel.mp4",    poster: MV_G + "images/TearsOfSteel.jpg" },
   { id: "ed",     title: "Elephants Dream", year: "2006", desc: "Two strange characters explore a capricious and seemingly infinite machine. The very first open movie, made with Blender.", kind: "video", src: MV_G + "ElephantsDream.mp4", poster: MV_G + "images/ElephantsDream.jpg" }
 ];
-// Official viewing pages. Availability and subscriptions vary.
+// Local watchlist: select videos you have permission to play.
 var MV_FEATURED = [
-  {title:"The Mentalist", type:"TV Show", url:"https://www.hulu.com/series/the-mentalist-edad347e-de7d-45f5-bbce-b5dbf7485382"},
-  {title:"Henry Danger", type:"TV Show", url:"https://www.paramountplus.com/shows/henry-danger/"},
-  {title:"The Thundermans", type:"TV Show", url:"https://www.paramountplus.com/shows/the-thundermans/"},
-  {title:"The Super Mario Bros. Movie", type:"Movie", url:"https://www.peacocktv.com/stream-movies/the-super-mario-bros-movie"},
-  {title:"Avengers: Doomsday", type:"Movie · theatrical", url:"https://www.disneyplus.com/explore/articles/avengers-doomsday"}
+  {title:"The Mentalist", type:"TV Show"},
+  {title:"Henry Danger", type:"TV Show"},
+  {title:"The Thundermans", type:"TV Show"},
+  {title:"The Super Mario Bros. Movie", type:"Movie"},
+  {title:"Avengers: Doomsday", type:"Movie"}
 ];
+var MV_LOCAL = {};
 var MV_TUBI = [
   ["Movies", "movies", "#e5283a,#8a0f1f"], ["Action", "action movies", "#f0794c,#a23a14"], ["Comedy", "comedy", "#f6c23a,#c9831a"], ["Horror", "horror", "#7a1f9e,#2d0b45"],
   ["Thriller", "thriller", "#3b82f6,#14327a"], ["Sci-Fi", "sci-fi", "#14b8a6,#0a5b52"], ["Drama", "drama", "#d6336c,#7a1540"], ["Romance", "romance", "#ff7ac0,#b0237c"],
@@ -2633,15 +2634,31 @@ function dkOpenMovies(){
     function featured(host, items){
       if (!items.length) return;
       var section = lxEl("div"), grid = lxEl("div", "mv-grid");
-      section.append(lxEl("div", "mv-h", "Your watchlist · official links"), grid);
+      section.append(lxEl("div", "mv-h", "Your watchlist"), grid);
       items.forEach(function(m){
         var b = lxEl("button", "mv-c"); b.type = "button";
         var art = lxEl("i"); art.style.background = "linear-gradient(135deg,#25365c,#111827)";
-        art.style.display = "grid"; art.style.placeItems = "center"; art.textContent = m.type.indexOf("TV") === 0 ? "TV" : "MOVIE";
-        b.append(art, lxEl("span", null, m.title + " · " + m.type + " ↗"));
-        b.onclick = function(){ window.open(m.url, "_blank", "noopener"); }; grid.appendChild(b);
+        art.style.display = "grid"; art.style.placeItems = "center"; art.textContent = m.type === "TV Show" ? "TV" : "MOVIE";
+        b.append(art, lxEl("span", null, m.title + " · " + m.type));
+        b.onclick = function(){
+          var panel = lxEl("div", "mv-pl"), bar = lxEl("div", "bar2"), back = lxEl("button", "mv-b s", "← Back");
+          back.type = "button"; bar.append(back, lxEl("b", null, m.title)); panel.appendChild(bar); root.appendChild(panel);
+          back.onclick = function(){ panel.remove(); };
+          var files = MV_LOCAL[m.title] || [];
+          var pick = lxEl("input"); pick.type = "file"; pick.accept = "video/*,.mp4,.webm,.m4v,.mov"; pick.multiple = true; pick.hidden = true;
+          var add = lxEl("button", "mv-b p", "Add video files"); add.type = "button"; add.onclick = function(){ pick.click(); };
+          var list = lxEl("div");
+          function drawFiles(){
+            list.textContent = "";
+            files.forEach(function(f){ var btn = lxEl("button", "mv-b s", "▶ " + f.name); btn.type = "button";
+              btn.onclick = function(){ var url = URL.createObjectURL(f); play({kind:"video", src:url, title:f.name, revoke:true}); }; list.appendChild(btn);
+            });
+          }
+          pick.onchange = function(){ files = files.concat(Array.from(pick.files || [])); MV_LOCAL[m.title] = files; pick.value = ""; drawFiles(); };
+          panel.append(lxEl("div", "mv-note", "Choose video files you have permission to play. Files stay on this device and are available until the page reloads."), add, pick, list); drawFiles();
+        }; grid.appendChild(b);
       });
-      section.appendChild(lxEl("div", "mv-tn", "Official pages open in a new tab. Subscriptions may be required. These titles do not play inside TSM."));
+      section.appendChild(lxEl("div", "mv-tn", "Select a title to add your own authorized video files and play them here."));
       host.appendChild(section);
     }
     function home(){
