@@ -516,7 +516,7 @@ html.locked #lmode,html.fakeon #lmode{display:none !important}
 .mv-logo{font:800 20px var(--font);color:#e5283a;letter-spacing:.04em;cursor:pointer;background:none;border:0}
 .mv-nav{display:flex;gap:14px;font:700 13px var(--font);color:rgba(255,255,255,.75)}.mv-nav b{color:#fff}
 .mv-q{margin-left:auto;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:999px;color:#fff;font:600 13.5px var(--font);padding:7px 14px;width:min(220px,40%)}.mv-q:focus{outline:none;border-color:#e5283a}
-.mv-hero{position:relative;min-height:300px;display:flex;align-items:flex-end;isolation:isolate;margin-top:-52px}
+.mv-hero{position:relative;min-height:300px;display:flex;align-items:flex-end;isolation:isolate;margin-top:0}
 .mv-hbg{position:absolute;inset:-20px;background:center/cover;filter:blur(18px) brightness(.62) saturate(1.2);z-index:-2;transform:scale(1.1)}
 .mv-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0a0a0e 4%,rgba(10,10,14,0) 60%),linear-gradient(90deg,rgba(10,10,14,.85),rgba(10,10,14,0) 70%);z-index:-1}
 .mv-hin{padding:70px 22px 30px;max-width:min(620px,70%)}.mv-hin small{font:800 11px var(--font);letter-spacing:.1em;color:#e5283a}
@@ -557,7 +557,7 @@ html.locked #lmode,html.fakeon #lmode{display:none !important}
 .mv-pl .mv-err{position:absolute;left:50%;top:60px;transform:translateX(-50%);z-index:3;max-width:min(520px,90%)}
 .mv-tb{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:999px;color:#fff;font:700 12.5px var(--font);padding:7px 14px;cursor:pointer;white-space:nowrap;transition:background .15s,transform .15s}
 .mv-tb:hover{background:rgba(255,255,255,.22);transform:translateY(-1px)}
-.mv-link{display:flex;gap:8px;align-items:center;padding:8px 18px;background:rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.08);flex-wrap:wrap}
+.mv-link{position:relative;z-index:5;pointer-events:auto;flex-shrink:0;display:flex;gap:8px;align-items:center;padding:8px 18px;background:rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.08);flex-wrap:wrap}
 .mv-link[hidden]{display:none}
 .mv-link input{flex:1;min-width:180px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:10px;color:#fff;font:600 13.5px var(--font);padding:8px 12px}
 .mv-link input:focus{outline:none;border-color:#e5283a}.mv-link small{flex-basis:100%;color:rgba(255,255,255,.55);font:600 12px var(--font)}
