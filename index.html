@@ -4929,6 +4929,8 @@ var MV_FEATURED = [
   {title:"Avengers: Doomsday", type:"Movie"}
 ];
 var MV_LOCAL = {};
+var MV_SUPABASE_URL = "https://yjvrnrhsjktpqsykpmas.supabase.co";
+var MV_SUPABASE_KEY = "sb_publishable_jGr_zULWyYu5hOGOIXDHwQ_dBEN09ux";
 var MV_TUBI = [
   ["Movies", "movies", "#e5283a,#8a0f1f"], ["Action", "action movies", "#f0794c,#a23a14"], ["Comedy", "comedy", "#f6c23a,#c9831a"], ["Horror", "horror", "#7a1f9e,#2d0b45"],
   ["Thriller", "thriller", "#3b82f6,#14327a"], ["Sci-Fi", "sci-fi", "#14b8a6,#0a5b52"], ["Drama", "drama", "#d6336c,#7a1540"], ["Romance", "romance", "#ff7ac0,#b0237c"],
@@ -4983,12 +4985,19 @@ function dkOpenMovies(){
     var root = lxEl("div", "mv"); body.appendChild(root); body.style.overflow = "hidden";
     var top = lxEl("div", "mv-top"), logo = lxEl("button", "mv-logo", "TSM MOVIES"), nav = lxEl("div", "mv-nav"), q = lxEl("input", "mv-q");
     logo.type = "button"; q.type = "search"; q.placeholder = "Search free films"; q.setAttribute("aria-label", "Search films"); q.autocomplete = "off"; nav.innerHTML = "<b>Home</b><span>Free &amp; legal</span>";
-    var bTubi = lxEl("button", "mv-tb tubi", "Watch on Tubi ↗"), bFile = lxEl("button", "mv-tb", "▶ Play a file"), bLink = lxEl("button", "mv-tb", "Play a link"), fi = lxEl("input"); bTubi.type = bFile.type = bLink.type = "button"; bTubi.title = "Free movies and TV shows with ads (opens Tubi in its own tab)";
-    fi.type = "file"; fi.accept = "video/*,.mp4,.webm,.m4v,.mov,.ogv"; fi.hidden = true; q.style.marginLeft = "auto";
-    top.append(logo, nav, bTubi, bFile, bLink, q, fi);
+    var bAdd = lxEl("button", "mv-tb", "+ Add Movie"); bAdd.type = "button"; q.style.marginLeft = "auto";
+    top.append(logo, nav, bAdd, q);
+    var addForm = lxEl("form", "mv-link"), addTitle = lxEl("input"), addUrl = lxEl("input"), addDesc = lxEl("input"), addSubmit = lxEl("button", "mv-b p", "Submit for approval");
+    addForm.hidden = true; addTitle.placeholder = "Movie or show title"; addTitle.maxLength = 120; addTitle.required = true;
+    addUrl.placeholder = "YouTube or Internet Archive link"; addUrl.type = "url"; addUrl.required = true;
+    addDesc.placeholder = "Description (optional)"; addDesc.maxLength = 500;
+    addSubmit.type = "submit"; addForm.append(addTitle, addUrl, addDesc, addSubmit, lxEl("small", null, "Only submit links to videos you own or are allowed to share. Submissions appear after approval."));
+    var status = lxEl("div", "mv-note"); status.hidden = true;
+    var main = lxEl("div"); root.append(top, addForm, status, main);
+    bAdd.onclick = function(){ addForm.hidden = !addForm.hidden; if (!addForm.hidden) addTitle.focus(); };
     var lk = lxEl("form", "mv-link"), li = lxEl("input"), lb = lxEl("button", "mv-b p", "Play"); lk.hidden = true; li.type = "text"; li.placeholder = "Paste a YouTube, archive.org or video-file link"; li.setAttribute("aria-label", "Video link"); li.autocomplete = "off"; lb.type = "submit";
     lk.append(li, lb, lxEl("small", null, "Works with YouTube links, archive.org pages, and direct links to MP4 or WebM files."));
-    var main = lxEl("div"); root.append(top, lk, main);
+
     function play(m){
       var w = lxEl("div", "mv-pl"), bb = lxEl("div", "bar2"), b2 = lxEl("button", "mv-b s", "← Back"), el, msg = lxEl("div", "mv-err"); b2.type = "button"; msg.hidden = true; bb.append(b2, lxEl("b", null, m.title));
       if (m.kind === "video"){
@@ -5056,6 +5065,24 @@ function dkOpenMovies(){
       hbg.style.backgroundImage = 'url("' + f.poster + '")'; hart.style.backgroundImage = 'url("' + f.poster + '")';
       var hp = lxEl("button", "mv-b p", "▶  Play"), hm = lxEl("button", "mv-b s", "More info"); hp.type = hm.type = "button"; hp.onclick = function (){ play(f); }; hm.onclick = function (){ detail(f); };
       var hb = lxEl("div"); hb.append(hp, hm); hin.append(lxEl("small", null, "FEATURED · FREE"), lxEl("h2", null, f.title), lxEl("p", null, f.desc), hb); hero.append(hbg, hart, hin); main.appendChild(hero);
+      var shared = lxEl("div"); shared.appendChild(lxEl("div", "mv-h", "Community movie catalog")); var sharedGrid = lxEl("div", "mv-grid"); shared.appendChild(sharedGrid); main.appendChild(shared);
+      function loadShared(){
+        sharedGrid.textContent = ""; sharedGrid.appendChild(lxEl("div", "mv-err", "Loading approved submissions…"));
+        fetch(MV_SUPABASE_URL + "/rest/v1/movie_submissions?select=id,title,description,source_url,submitted_at&approved=eq.true&order=submitted_at.desc&limit=60", {headers:{"apikey":MV_SUPABASE_KEY,"Authorization":"Bearer " + MV_SUPABASE_KEY}})
+          .then(function(r){ if(!r.ok) throw new Error("catalogue"); return r.json(); })
+          .then(function(items){
+            sharedGrid.textContent = "";
+            if (!items.length){ sharedGrid.appendChild(lxEl("div", "mv-err", "No approved community submissions yet.")); return; }
+            items.forEach(function(item){
+              var m = mvResolve(item.source_url || "");
+              if (!m || (!/youtube\.com$|(^|\.)youtube\.com$|youtu\.be$|(^|\.)archive\.org$/i.test((function(){try{return new URL(item.source_url).hostname}catch(e){return ""}})())) ) return;
+              var card = lxEl("button", "mv-c"); card.type = "button"; var art = lxEl("i"); art.style.background = "linear-gradient(135deg,#25365c,#111827)"; art.style.display = "grid"; art.style.placeItems = "center"; art.textContent = "▶";
+              card.append(art, lxEl("span", null, item.title)); card.onclick = function(){ m.title = item.title; play(m); }; sharedGrid.appendChild(card);
+            });
+            if (!sharedGrid.children.length) sharedGrid.appendChild(lxEl("div", "mv-err", "No playable approved links were found."));
+          }).catch(function(){ sharedGrid.textContent = ""; sharedGrid.appendChild(lxEl("div", "mv-err", "Couldn’t load the shared catalog. Check the Supabase table and permissions.")); });
+      }
+      loadShared();
       var tubi = lxEl("div"); tubi.appendChild(lxEl("div", "mv-h", "Watch on Tubi · free with ads")); var tr = lxEl("div", "mv-tubi");
       MV_TUBI.forEach(function (g){ var c = g[2].split(","), b = lxEl("button", "mv-g", g[0]); b.type = "button"; b.style.background = "linear-gradient(135deg," + c[0] + "," + c[1] + ")"; b.title = "Open " + g[0] + " on Tubi"; b.onclick = function (){ window.open("https://tubitv.com/search/" + encodeURIComponent(g[1]), "_blank", "noopener"); }; tr.appendChild(b); });
       tubi.append(tr, lxEl("div", "mv-tn", "Tubi has thousands of full-color movies and TV shows. It doesn’t allow other sites to show its player, so it opens in its own tab. Free with ads; available in the US and some other regions.")); main.appendChild(tubi);
@@ -5069,7 +5096,7 @@ function dkOpenMovies(){
           var er = lxEl("div", "mv-err", "Couldn’t load the Internet Archive catalogue. " + mvWhy(e) + " The films above still work."); var rt = lxEl("button", null, "Try again"); rt.type = "button"; rt.onclick = home; er.appendChild(rt); arch.prepend(er);
         });
       });
-      main.appendChild(lxEl("div", "mv-note", "In this window: Blender open movies (in color) plus public-domain and openly licensed films from the Internet Archive, many of them black and white. For modern movies and TV shows, use Tubi above. Have your own video? Use “Play a file” or “Play a link”."));
+      main.appendChild(lxEl("div", "mv-note", "Watch openly licensed films and approved community links. Only share videos you own or have permission to distribute."));
     }
     var failed = false;
     function search(text){
@@ -5083,11 +5110,22 @@ function dkOpenMovies(){
     }
     q.addEventListener("keydown", function (e){ if (e.key === "Enter"){ e.preventDefault(); var v = q.value.trim(); if (v) search(v); else home(); } });
     logo.onclick = function (){ q.value = ""; home(); };
-    bTubi.onclick = function (){ window.open("https://tubitv.com/", "_blank", "noopener"); };
-    bFile.onclick = function (){ fi.click(); };
-    fi.onchange = function (){ var f = fi.files && fi.files[0]; if (!f) return; var u = URL.createObjectURL(f); play({ kind: "video", src: u, title: f.name, revoke: true }); fi.value = ""; };
-    bLink.onclick = function (){ lk.hidden = !lk.hidden; if (!lk.hidden) li.focus(); };
-    lk.onsubmit = function (e){ e.preventDefault(); var m = mvResolve(li.value); if (!m){ li.setCustomValidity("Paste a full video link"); li.reportValidity(); li.setCustomValidity(""); return; } play(m); };
+    addForm.onsubmit = function(e){
+      e.preventDefault();
+      var raw = addUrl.value.trim(), parsed;
+      try { parsed = new URL(raw); } catch(err) { status.hidden = false; status.textContent = "Enter a valid link."; return; }
+      var host = parsed.hostname.toLowerCase().replace(/^www\./,"");
+      if (!(host === "youtube.com" || host.endsWith(".youtube.com") || host === "youtu.be" || host === "archive.org" || host.endsWith(".archive.org")) || !mvResolve(raw)) {
+        status.hidden = false; status.textContent = "Use a YouTube or Internet Archive video link."; return;
+      }
+      addSubmit.disabled = true; status.hidden = false; status.textContent = "Submitting for approval…";
+      fetch(MV_SUPABASE_URL + "/rest/v1/movie_submissions", {
+        method:"POST", headers:{"apikey":MV_SUPABASE_KEY,"Authorization":"Bearer " + MV_SUPABASE_KEY,"Content-Type":"application/json","Prefer":"return=minimal"},
+        body:JSON.stringify({title:addTitle.value.trim(),description:addDesc.value.trim(),source_url:raw,approved:false})
+      }).then(function(r){ if(!r.ok) throw new Error("submit"); addForm.reset(); status.textContent = "Submitted! It will appear after approval."; })
+      .catch(function(){ status.textContent = "Submission failed. Check the table policy and try again."; })
+      .then(function(){ addSubmit.disabled = false; });
+    };
     home();
     if (lxSess("tsm_mv_intro") !== "1"){
       lxSess("tsm_mv_intro", "1"); var intro = lxEl("div", "mv-intro"), bars = lxEl("div", "mv-bars"), cols = ["#e5283a", "#f0794c", "#f6c23a", "#2ea65a", "#14b8a6", "#3b82f6", "#8b6cff", "#d6336c"];
