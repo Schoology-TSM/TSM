@@ -4993,7 +4993,7 @@ function dkOpenMovies(){
     addDesc.placeholder = "Description (optional)"; addDesc.maxLength = 500;
     addSubmit.type = "submit"; var addFile = lxEl("input"); addFile.type = "file"; addFile.accept = "video/*,.mp4,.webm,.m4v,.mov"; addFile.setAttribute("aria-label","Choose a local video");
     addUrl.required = false; addUrl.type = "text";
-    addForm.append(addTitle, addFile, addUrl, addDesc, addSubmit, lxEl("small", null, "Choose a video file for local playback, or submit a permitted link for approval. Local files stay on this device until refresh."));
+    addForm.append(addTitle, addFile, addUrl, addDesc, addSubmit, lxEl("small", null, "Upload an authorized video (up to 50 MB) or submit a permitted link. Shared videos require approval."));
     var status = lxEl("div", "mv-note"); status.hidden = true;
     var main = lxEl("div"); root.append(top, addForm, status, main);
     bAdd.onclick = function(){ addForm.hidden = !addForm.hidden; if (!addForm.hidden) addTitle.focus(); };
@@ -5077,7 +5077,9 @@ function dkOpenMovies(){
             if (!items.length){ sharedGrid.appendChild(lxEl("div", "mv-err", "No approved community submissions yet.")); return; }
             items.forEach(function(item){
               var m = mvResolve(item.source_url || "");
-              if (!m || (!/youtube\.com$|(^|\.)youtube\.com$|youtu\.be$|(^|\.)archive\.org$/i.test((function(){try{return new URL(item.source_url).hostname}catch(e){return ""}})())) ) return;
+              var sharedUrl; try { sharedUrl = new URL(item.source_url); } catch(e) { return; }
+              var ownStorage = sharedUrl.origin === MV_SUPABASE_URL && sharedUrl.pathname.startsWith("/storage/v1/object/public/movie-uploads/");
+              if (!m || (!ownStorage && !/^(www\.)?youtube\.com$|^youtu\.be$|(^|\.)archive\.org$/i.test(sharedUrl.hostname))) return;
               var card = lxEl("button", "mv-c"); card.type = "button"; var art = lxEl("i"); art.style.background = "linear-gradient(135deg,#25365c,#111827)"; art.style.display = "grid"; art.style.placeItems = "center"; art.textContent = "▶";
               card.append(art, lxEl("span", null, item.title)); card.onclick = function(){ m.title = item.title; play(m); }; sharedGrid.appendChild(card);
             });
@@ -5115,10 +5117,20 @@ function dkOpenMovies(){
     addForm.onsubmit = function(e){
       e.preventDefault();
       if (addFile.files.length) {
-        var title = addTitle.value.trim(); if (!title) return;
-        if (!MV_FEATURED.some(function(m){return m.title === title;})) MV_FEATURED.push({title:title,type:"Movie"});
-        MV_LOCAL[title] = (MV_LOCAL[title] || []).concat(Array.from(addFile.files));
-        addForm.reset(); addForm.hidden = true; status.hidden = false; status.textContent = "Video added to your watchlist on this device until refresh."; home(); return;
+        var file = addFile.files[0], title = addTitle.value.trim();
+        if (!title) return;
+        if (file.size > 50 * 1024 * 1024) { status.hidden = false; status.textContent = "This upload exceeds the 50 MB limit. Use a smaller authorized video."; return; }
+        var ext = (file.name.split(".").pop() || "mp4").toLowerCase();
+        if (!["mp4","webm","m4v","mov"].includes(ext)) { status.hidden = false; status.textContent = "Choose an MP4, WebM, M4V or MOV video."; return; }
+        var key = "videos/" + crypto.randomUUID() + "." + ext;
+        addSubmit.disabled = true; status.hidden = false; status.textContent = "Uploading video…";
+        var headers = {"apikey":MV_SUPABASE_KEY,"Authorization":"Bearer " + MV_SUPABASE_KEY};
+        fetch(MV_SUPABASE_URL + "/storage/v1/object/movie-uploads/" + key, {method:"POST",headers:Object.assign({},headers,{"Content-Type":file.type || "application/octet-stream"}),body:file})
+        .then(function(r){ if(!r.ok) throw new Error("Storage upload failed (" + r.status + "). Check bucket permissions and size limit."); 
+          var url = MV_SUPABASE_URL + "/storage/v1/object/public/movie-uploads/" + key;
+          return fetch(MV_SUPABASE_URL + "/rest/v1/movie_submissions", {method:"POST",headers:Object.assign({},headers,{"Content-Type":"application/json","Prefer":"return=minimal"}),body:JSON.stringify({title:title,description:addDesc.value.trim(),source_url:url,approved:false})});
+        }).then(function(r){if(!r.ok) throw new Error("Could not submit for approval (" + r.status + ")."); addForm.reset(); addForm.hidden = true; status.textContent = "Uploaded! Approve the submission in Supabase to show it to everyone."; home();})
+        .catch(function(e){status.textContent = e.message || "Upload failed.";}).finally(function(){addSubmit.disabled = false;}); return;
       }
       var raw = addUrl.value.trim(), parsed;
       try { parsed = new URL(raw); } catch(err) { status.hidden = false; status.textContent = "Choose a video file or enter a valid link."; return; }
