@@ -4922,6 +4922,12 @@ var MV_OPEN = [
 ];
 // Local watchlist: select videos you have permission to play.
 var MV_FEATURED = [
+  {title:"Bolt", type:"Movie", drive:"17UvWkirmi-XCcyN5qjck5uXFKD_LkfbI"},
+  {title:"Free Guy", type:"Movie", drive:"1lMqXHxCkLzKXXYo_hsQlcHdcJF9dMdgS"},
+  {title:"M3GAN", type:"Movie", drive:"1yENrATHVGev1LNEbv_fBK-wbokD6zTUE"},
+  {title:"The Super Mario Galaxy Movie", type:"Movie", drive:"1e198OxS3vp4_fPwz0RKI79Pod_AREC4i"},
+  {title:"The King of Kings", type:"Movie", drive:"1BuW0bWjhu5UJYY4JDjyAfDhp4Vr2c6oz"},
+  {title:"Happy Gilmore", type:"Movie", drive:"1kQtOb7IeQxf6_SSn0d5pI4BytODBPAbj"},
   {title:"The Mentalist", type:"TV Show"},
   {title:"Henry Danger", type:"TV Show"},
   {title:"The Thundermans", type:"TV Show"},
@@ -5041,6 +5047,7 @@ function dkOpenMovies(){
         art.style.display = "grid"; art.style.placeItems = "center"; art.textContent = m.type === "TV Show" ? "TV" : "MOVIE";
         b.append(art, lxEl("span", null, m.title + " · " + m.type));
         b.onclick = function(){
+          if (m.drive) { play({kind:"embed",src:"https://drive.google.com/file/d/"+m.drive+"/preview",title:m.title}); return; }
           var panel = lxEl("div", "mv-pl"), bar = lxEl("div", "bar2"), back = lxEl("button", "mv-b s", "← Back");
           back.type = "button"; bar.append(back, lxEl("b", null, m.title)); panel.appendChild(bar); root.appendChild(panel);
           back.onclick = function(){ panel.remove(); };
