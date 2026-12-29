@@ -4991,7 +4991,9 @@ function dkOpenMovies(){
     addForm.hidden = true; addTitle.placeholder = "Movie or show title"; addTitle.maxLength = 120; addTitle.required = true;
     addUrl.placeholder = "YouTube or Internet Archive link"; addUrl.type = "url"; addUrl.required = true;
     addDesc.placeholder = "Description (optional)"; addDesc.maxLength = 500;
-    addSubmit.type = "submit"; addForm.append(addTitle, addUrl, addDesc, addSubmit, lxEl("small", null, "Only submit links to videos you own or are allowed to share. Submissions appear after approval."));
+    addSubmit.type = "submit"; var addFile = lxEl("input"); addFile.type = "file"; addFile.accept = "video/*,.mp4,.webm,.m4v,.mov"; addFile.setAttribute("aria-label","Choose a local video");
+    addUrl.required = false; addUrl.type = "text";
+    addForm.append(addTitle, addFile, addUrl, addDesc, addSubmit, lxEl("small", null, "Choose a video file for local playback, or submit a permitted link for approval. Local files stay on this device until refresh."));
     var status = lxEl("div", "mv-note"); status.hidden = true;
     var main = lxEl("div"); root.append(top, addForm, status, main);
     bAdd.onclick = function(){ addForm.hidden = !addForm.hidden; if (!addForm.hidden) addTitle.focus(); };
@@ -5112,8 +5114,14 @@ function dkOpenMovies(){
     logo.onclick = function (){ q.value = ""; home(); };
     addForm.onsubmit = function(e){
       e.preventDefault();
+      if (addFile.files.length) {
+        var title = addTitle.value.trim(); if (!title) return;
+        if (!MV_FEATURED.some(function(m){return m.title === title;})) MV_FEATURED.push({title:title,type:"Movie"});
+        MV_LOCAL[title] = (MV_LOCAL[title] || []).concat(Array.from(addFile.files));
+        addForm.reset(); addForm.hidden = true; status.hidden = false; status.textContent = "Video added to your watchlist on this device until refresh."; home(); return;
+      }
       var raw = addUrl.value.trim(), parsed;
-      try { parsed = new URL(raw); } catch(err) { status.hidden = false; status.textContent = "Enter a valid link."; return; }
+      try { parsed = new URL(raw); } catch(err) { status.hidden = false; status.textContent = "Choose a video file or enter a valid link."; return; }
       var host = parsed.hostname.toLowerCase().replace(/^www\./,"");
       if (!(host === "youtube.com" || host.endsWith(".youtube.com") || host === "youtu.be" || host === "archive.org" || host.endsWith(".archive.org")) || !mvResolve(raw)) {
         status.hidden = false; status.textContent = "Use a YouTube or Internet Archive video link."; return;
