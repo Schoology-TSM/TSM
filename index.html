@@ -5161,7 +5161,7 @@ function dkOpenMovies(){
       var raw = addUrl.value.trim(), parsed;
       try { parsed = new URL(raw); } catch(err) { status.hidden = false; status.textContent = "Choose a video file or enter a valid link."; return; }
       var host = parsed.hostname.toLowerCase().replace(/^www\./,"");
-      if (!(host === "youtube.com" || host.endsWith(".youtube.com") || host === "youtu.be" || host === "archive.org" || host.endsWith(".archive.org")) || !mvResolve(raw)) {
+      if (!((host === "youtube.com" || host.endsWith(".youtube.com") || host === "youtu.be" || host === "archive.org" || host.endsWith(".archive.org")) && mvResolve(raw))) {
         status.hidden = false; status.textContent = "Use a YouTube or Internet Archive video link."; return;
       }
       addSubmit.disabled = true; status.hidden = false; status.textContent = "Submitting for approval…";
