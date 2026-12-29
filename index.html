@@ -2609,7 +2609,12 @@ function dkOpenMovies(){
     function play(m){
       var w = lxEl("div", "mv-pl"), bb = lxEl("div", "bar2"), b2 = lxEl("button", "mv-b s", "← Back"), el, msg = lxEl("div", "mv-err"); b2.type = "button"; msg.hidden = true; bb.append(b2, lxEl("b", null, m.title));
       if (m.kind === "video"){
-        el = document.createElement("video"); el.controls = true; el.autoplay = true; el.playsInline = true; el.src = m.src; el.title = m.title;
+        el = document.createElement("video"); el.controls = true; el.autoplay = true; el.playsInline = true; el.title = m.title;
+        msg.hidden = false; msg.textContent = "Loading video…";
+        el.addEventListener("loadeddata", function(){ msg.hidden = true; });
+        el.addEventListener("waiting", function(){ msg.hidden = false; msg.textContent = "Buffering video…"; });
+        el.addEventListener("playing", function(){ msg.hidden = true; });
+        el.src = m.src;
         el.addEventListener("error", function (){ msg.hidden = false; msg.textContent = "This video couldn’t be played. It may be blocked on your network, or your browser can’t play this format (MP4 and WebM work best)."; if (m.open){ var o = lxEl("button", null, "Open in new tab"); o.type = "button"; o.onclick = function (){ window.open(m.open, "_blank", "noopener"); }; msg.appendChild(o); } });
       } else { el = document.createElement("iframe"); el.src = m.src; el.title = m.title; el.allow = "fullscreen; autoplay; picture-in-picture"; el.allowFullscreen = true; }
       w.append(bb, el, msg); root.appendChild(w);
@@ -2650,6 +2655,7 @@ function dkOpenMovies(){
           var list = lxEl("div");
           function drawFiles(){
             list.textContent = "";
+            if (!files.length) list.appendChild(lxEl("div", "mv-err", "No video attached yet. Add an authorized video file to play this title."));
             files.forEach(function(f){ var btn = lxEl("button", "mv-b s", "▶ " + f.name); btn.type = "button";
               btn.onclick = function(){ var url = URL.createObjectURL(f); play({kind:"video", src:url, title:f.name, revoke:true}); }; list.appendChild(btn);
             });
