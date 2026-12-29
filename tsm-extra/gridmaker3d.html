@@ -1,0 +1,1344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gridmaker 3D</title>
+<style>
+:root{--bg:#191b22;--panel:#23262f;--card:#2c303b;--line:#3a3f4d;--text:#e9eaf0;--dim:#9aa0b2;--acc:#6ea8ff;--bad:#ff7a7a}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.35 system-ui,Segoe UI,sans-serif;display:flex;flex-direction:column;overflow:hidden;user-select:none}
+button,select,input{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 9px}
+button{cursor:pointer}
+button:hover,select:hover{border-color:#566079}
+button.on{background:var(--acc);color:#0d1424;border-color:var(--acc);font-weight:600}
+button.warn{color:var(--bad)}
+input[type=text]{user-select:text}
+#top{display:flex;gap:6px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+#top h1{font-size:16px;margin:0 10px 0 2px;letter-spacing:.5px}
+.sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+#wallet{margin-left:auto;font-size:16px;color:#ffd862;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:3px 10px}
+#wallet.off{color:var(--dim)}
+#fillbox{display:flex;align-items:center;gap:8px;color:var(--dim)}
+#fillbar{width:120px;height:10px;background:var(--card);border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+#fillbar div{height:100%;width:0;background:linear-gradient(90deg,#4fd18b,#6ea8ff)}
+#main{flex:1;display:flex;min-height:0}
+#left{width:190px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:8px;gap:6px;overflow-y:auto}
+#left h2,#right h2{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);margin:4px 2px}
+.thing{display:flex;align-items:center;gap:8px;padding:5px 7px;border-radius:6px;cursor:pointer;border:1px solid transparent}
+.thing:hover{background:var(--card)}
+.thing.sel{background:var(--card);border-color:var(--acc)}
+.sw{width:18px;height:18px;border-radius:4px;flex:none;border:1px solid #0006}
+.sw.empty{background:repeating-conic-gradient(#555 0 25%,#333 0 50%) 0 0/8px 8px}
+#stage{flex:1;min-width:0;position:relative;overflow:hidden}
+#cv{cursor:crosshair;display:block;width:100%;height:100%}
+#right{width:400px;background:var(--panel);border-left:1px solid var(--line);padding:10px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px;display:flex;flex-direction:column;gap:5px}
+.rule.off{opacity:.45}
+#artc{width:192px;height:192px;image-rendering:pixelated;cursor:crosshair;border:1px solid var(--line);border-radius:4px;touch-action:none}
+.sw canvas{width:100%;height:100%;image-rendering:pixelated;border-radius:3px;display:block}
+.cnt{margin-left:auto;color:var(--dim);font-size:12px}
+.rule .w{color:var(--dim);font-size:13px}
+.rule select{padding:2px 4px;background:var(--panel)}
+.rule .tools{margin-left:auto;display:flex;gap:4px}
+.rule .tools button{padding:1px 7px;font-size:12px}
+.hint{color:var(--dim);font-size:12.5px}
+#overlay{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;z-index:5}
+#overlay.show{display:flex}
+#panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;width:440px;max-height:80vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.save{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:6px;padding:6px 8px}
+.save span{flex:1}
+.save canvas{image-rendering:pixelated;border-radius:3px;width:60px;height:40px;background:#000}
+#toast{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:#000c;padding:6px 14px;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none}
+#testscreen{position:fixed;inset:0;background:#0b0d12f2;z-index:9;display:flex;align-items:center;justify-content:center;overflow-y:auto}
+.tbox{background:var(--panel);border:2px solid #ffb347;border-radius:12px;padding:20px 26px;max-width:680px;margin:20px}
+.tbox .tag{display:inline-block;background:#ffb347;color:#1a1206;font-weight:800;letter-spacing:6px;font-size:28px;padding:2px 16px;border-radius:6px}
+.tbox h2{margin:10px 0 4px}.tbox li{margin:4px 0}.tbox ul{padding-left:20px}
+.tbox button{font-size:16px;padding:8px 20px;margin-top:6px}
+</style>
+</head>
+<body>
+<div id="top">
+  <h1>GRIDMAKER 3D</h1>
+  <button id="play">Play</button>
+  <button id="stepb">Step</button>
+  <select id="speed" title="Speed">
+    <option value="4">Slow</option><option value="15">Normal</option><option value="30" selected>Fast</option><option value="60">Very fast</option>
+  </select>
+  <span id="stepn" class="hint" style="min-width:70px"></span>
+  <div class="sep"></div>
+  <select id="tool" title="Tool">
+    <option value="draw">Draw</option><option value="line">Line</option><option value="box">Box</option><option value="circle">Ball</option><option value="spray">Spray</option><option value="fill">Fill a layer</option><option value="pick">Pick from the box</option>
+  </select>
+  <select id="brush" title="Brush size">
+    <option value="1" selected>Brush 1</option><option value="2">Brush 2</option><option value="3">Brush 3</option><option value="5">Brush 5</option><option value="9">Brush 9</option>
+  </select>
+  <select id="cut" title="Hide the top layers so you can see and draw inside"></select>
+  <div class="sep"></div>
+  <select id="gsize" title="Box size (wide x tall x deep)">
+    <option value="16x12x16">Box: tiny</option><option value="24x16x24">Box: small</option><option value="32x24x32">Box: medium</option><option value="48x32x48">Box: big</option><option value="64x40x64">Box: huge</option>
+  </select>
+  <button id="undo" title="Ctrl+Z">Undo</button>
+  <button id="sndb" title="Turn sounds made by rules on or off">Sound: on</button>
+  <button id="clear">Clear</button>
+  <button id="savesb">Saves</button>
+  <div id="wallet" title="Money is kept in your bank. Spend it in your other games.">$<b id="money">0</b></div>
+  <div id="fillbox">Filled <b id="fillpct">0%</b><div id="fillbar"><div></div></div></div>
+</div>
+<div id="main">
+  <div id="left">
+    <h2>Things</h2>
+    <div id="things"></div>
+    <button id="newthing">+ New thing</button>
+    <div class="hint" style="margin-top:8px">Left click puts blocks on the side you point at.<br>Right click erases a block.<br>Drag to draw across a flat layer.<br>Middle drag or Shift+drag spins the view. Wheel zooms. F resets the view.<br>Middle click or Alt+click picks a thing.<br>Space = play / pause.<br>Ctrl+Z = undo.<br><br>Make a new thing and draw it in the box to earn $10.</div>
+  </div>
+  <div id="stage"><canvas id="cv"></canvas><div id="toast"></div></div>
+  <div id="right"></div>
+</div>
+<div id="overlay"><div id="panel"></div></div>
+<div id="testscreen"><div class="tbox">
+  <div class="tag">TEST</div>
+  <h2>Gridmaker 3D &middot; test build 2</h2>
+  <p>This is a test. Here is everything you should see and be able to do:</p>
+  <ul>
+    <li>An <b>empty 3D box</b> with a faint grid on the floor. Nothing in it yet.</li>
+    <li>Click <b>+ New thing</b>, give it a name, colour and rules, just like 2D Gridmaker.</li>
+    <li><b>Left click</b> puts blocks on the side you point at (on the floor or on other blocks). <b>Right click</b> removes a block. A white outline shows where it will go.</li>
+    <li><b>Drag</b> to draw across one flat layer. Tools: Draw, Line, Box, Ball, Spray, Fill a layer, Pick.</li>
+    <li><b>Middle drag</b> or <b>Shift + drag</b> spins the view, the <b>mouse wheel</b> zooms, <b>F</b> resets the view.</li>
+    <li><b>See inside</b> hides the top layers so you can look and draw inside.</li>
+    <li>Press <b>Play</b>: blocks follow their rules. All the rules from 2D Gridmaker are here (moving, eating, babies, sounds, and more).</li>
+    <li>In 3D: <b>below / above</b> = down / up, <b>left / right</b> = sideways, <b>forward / backward</b> = away from you / toward you, <b>any side</b> = the 6 sides, <b>any neighbour</b> = the 26 blocks around it, <b>within N blocks</b> = a cube around it.</li>
+    <li><b>NEW: forward / backward.</b> Forward = away from you, backward = toward you (when the view is reset with <b>F</b>). Try a cow that moves <b>forward</b> and Michael Jackson who moves <b>backward</b>.</li>
+    <li><b>Quick rules</b> &rarr; "Falls (like sand)" should make blocks fall and pile up.</li>
+    <li><b>NEW: pictures.</b> In a thing's <b>Picture</b>, pick <b>Same on all sides</b> (one picture everywhere) or <b>Draw each side</b> (click Front, Back, Left, Right, Top or Bottom and draw that side). <b>Copy this side to all sides</b> copies the side you are drawing onto all 6.</li>
+    <li><b>Saves</b>: every save is its own world and keeps saving itself, so you and Sage can each have your own.</li>
+  </ul>
+  <p>Money made on this computer stays in this browser and does not reach your bank.</p>
+  <p class="hint">Tell me if anything doesn't do what it says here, if it is slow, or if it looks wrong.</p>
+  <button id="teststart" class="on">Start testing</button>
+</div></div>
+
+<script id="sim">
+// ---------- pure simulation (no DOM), 3D ----------
+// x = left/right, y = up/down (0 = top layer, H-1 = bottom layer), z = front/back. Index = (z*H + y)*W + x
+function cube(R){ const o=[]; for(let dz=-R;dz<=R;dz++) for(let dy=-R;dy<=R;dy++) for(let dx=-R;dx<=R;dx++) if(dx||dy||dz) o.push([dx,dy,dz]); return o; }
+const SIDES6 = [[0,1,0],[0,-1,0],[-1,0,0],[1,0,0],[0,0,-1],[0,0,1]];
+const DIRS = {
+  below:[[0,1,0]], above:[[0,-1,0]], left:[[-1,0,0]], right:[[1,0,0]], forward:[[0,0,-1]], backward:[[0,0,1]],
+  side:[[-1,0,0],[1,0,0]], downdiag:[[-1,1,0],[1,1,0]], updiag:[[-1,-1,0],[1,-1,0]],
+  any4:SIDES6, any8:cube(1), near2:cube(2), near3:cube(3), near5:cube(5)
+};
+const DIR_NAMES = [['always','always'],['below','below'],['above','above'],['left','left'],['right','right'],['forward','forward'],['backward','backward'],
+  ['side','left or right'],['downdiag','below-left or below-right'],['updiag','above-left or above-right'],
+  ['any4','any side'],['any8','any neighbour'],['near2','within 2 blocks'],['near3','within 3 blocks'],['near5','within 5 blocks'],['older','it has lived for'],['ate','it has eaten'],
+  ['count','in the whole box there are'],['every','every'],['place','it is in the']];
+const ACT_NAMES = [['move','move there'],['wander','wander around'],['chase','move toward'],['flee','run away from'],
+  ['become','turn into'],['make','replace it with'],['add','add next to it'],['remove','get rid of it'],['spread','copy itself into it'],
+  ['fillaround','fill around it with'],['blast','blow up'],['vanish','disappear'],['stay','stay still'],
+  ['eat','eat it, leaving'],['mate','have a baby with it'],
+  ['push','push it away'],['convert','change nearby ones into'],['jump','jump to a block'],['seed','drop a copy on a block'],
+  ['swap','swap places with it'],['pull','pull it closer'],['share','give it half of what it ate'],['young','reset its age to 0'],['sound','make a sound'],
+  ['forget','forget what it ate'],['pause','pause the game']];
+const EMPTY = 0, ANY = -1, EDGE = -2;
+const NEEDS_TARGET = {move:1, make:1, spread:1, remove:1, eat:1, mate:1, push:1, swap:1, pull:1, share:1};
+const NO_TARGET_DIRS = {always:1, older:1, ate:1, count:1, every:1, place:1};
+const USES_THROUGH = {wander:1, chase:1, flee:1};
+const USES_THING = {become:1, make:1, add:1, chase:1, flee:1, fillaround:1, eat:1, convert:1};
+const THING_OR_EMPTY = {become:1, make:1, eat:1};
+const USES_SIZE = {blast:1, fillaround:1, convert:1, jump:1, seed:1};
+const SOUNDS = [['beep','beep'],['ding','ding'],['pop','pop'],['boom','boom'],['splash','splash'],['crunch','crunch'],['buzz','buzz'],['chirp','chirp'],['moo','moo'],['drum','drum'],['whistle','whistle'],['zap','zap']];
+const PITCHES = [['low','low'],['mid','middle'],['high','high']];
+const PLACES = [['top','top half'],['bottom','bottom half'],['left','left half'],['right','right half'],['middle','middle'],['toprow','top layer'],['bottomrow','bottom layer']];
+function cmpN(v, n, cmp){ return cmp==='exactly' ? v===n : cmp==='most' ? v<=n : v>=n; }
+function inPlace(w, x, y, z, p){ const W=w.W, H=w.H, D=w.D;
+  switch(p){ case 'top': return y<H/2; case 'bottom': return y>=H/2; case 'left': return x<W/2; case 'right': return x>=W/2;
+    case 'middle': return x>=W/4 && x<W*3/4 && y>=H/4 && y<H*3/4 && z>=D/4 && z<D*3/4; case 'toprow': return y===0; case 'bottomrow': return y===H-1; }
+  return false; }
+
+function randBytes(n){ const a=new Uint8Array(n); for(let i=0;i<n;i++) a[i]=(Math.random()*256)|0; return a; }
+function makeWorld(W, H, D){ const N=W*H*D; return {W, H, D, g:new Uint16Array(N), age:new Uint16Array(N), food:new Uint8Array(N), rnd:randBytes(N), done:new Uint8Array(N), tick:0, things:[], nextId:1, mysnd:[]}; }
+function thingById(w, id){ for(const t of w.things) if(t.id===id) return t; return null; }
+function addThing(w, name, color, rules, paid){ const t={id:w.nextId++, name, color, rules:rules||[], paid:paid!==false}; w.things.push(t); return t; }
+function newRule(){ return {dir:'below', not:false, what:EMPTY, min:1, cmp:'least', act:'move', into:0, size:2, chance:100}; }
+function inBox(w, x, y, z){ return x>=0 && y>=0 && z>=0 && x<w.W && y<w.H && z<w.D; }
+function idx(w, x, y, z){ return (z*w.H+y)*w.W+x; }
+function cellAt(w, x, y, z){ return inBox(w,x,y,z) ? w.g[(z*w.H+y)*w.W+x] : EDGE; }
+function isMatch(v, what){
+  if(what===EDGE) return v===EDGE;
+  if(v===EDGE) return false;
+  if(what===EMPTY) return v===0;
+  if(what===ANY) return v>0;
+  return v===what;
+}
+const _cand = new Int32Array(1400); let _nc = 0, _bx = 0, _by = 0, _bz = 0;
+// Does condition c hold for the block at x,y,z? With collect, the matching blocks (indexes) go in _cand.
+function check(w, x, y, z, c, act, collect){
+  _nc = 0;
+  const i=(z*w.H+y)*w.W+x;
+  if(c.dir==='always') return true;
+  if(c.dir==='older') return cmpN(w.age[i], c.min||1, c.cmp);
+  if(c.dir==='ate') return cmpN(w.food[i], c.min==='r' ? 5+(w.rnd[i]%6) : (c.min||1), c.cmp);
+  if(c.dir==='count'){ const cn=w.cnt; const v = c.what===EMPTY ? w.g.length-(cn?cn[0]:0) : c.what===ANY ? (cn?cn[0]:0) : (cn && c.what>0 && c.what<cn.length ? cn[c.what] : 0); return cmpN(v, c.min||0, c.cmp); }
+  if(c.dir==='every') return (w.tick+1) % (c.min||10) === 0;
+  if(c.dir==='place') return inPlace(w, x, y, z, c.place||'top');
+  const offs = DIRS[c.dir]; if(!offs) return false;
+  let hits = 0;
+  for(let k=0;k<offs.length;k++){
+    const o=offs[k], nx=x+o[0], ny=y+o[1], nz=z+o[2], v=cellAt(w,nx,ny,nz);
+    if(isMatch(v, c.what) !== !!c.not){
+      hits++;
+      if(collect && v!==EDGE) _cand[_nc++]=(nz*w.H+ny)*w.W+nx;
+    }
+  }
+  if(offs.length===1) return hits>0;
+  const n = c.min||1, cmp = c.cmp||'least';
+  if(cmp==='exactly') return hits===n;
+  if(cmp==='most') return hits<=n;
+  return hits>=n;
+}
+function swp(a,i,j){ const o=a[j]; a[j]=a[i]; a[i]=o; }
+let _self=-1;
+function moveCell(w, i, j){ if(i===_self) _self=j; else if(j===_self) _self=i; swp(w.g,i,j); swp(w.age,i,j); swp(w.food,i,j); swp(w.rnd,i,j); w.done[i]=1; w.done[j]=1; }
+function put(w, j, id){ w.g[j]=id; w.age[j]=0; w.food[j]=0; w.rnd[j]=(Math.random()*256)|0; w.done[j]=1; }
+function canEnter(w, j, through, self){ const v=w.g[j]; return !w.done[j] && (v===0 || (through===ANY && v!==self) || (through>0 && v===through)); }
+function seek(w, x, y, z, id, R){
+  // search cube shells outward and stop at the first shell that has one (nearest first)
+  const W=w.W, H=w.H, D=w.D, g=w.g;
+  for(let d=1; d<=R; d++){
+    let n=0;
+    for(let dz=-d; dz<=d; dz++){
+      const nz=z+dz; if(nz<0||nz>=D) continue;
+      for(let dy=-d; dy<=d; dy++){
+        const ny=y+dy; if(ny<0||ny>=H) continue;
+        const face = dz===-d || dz===d || dy===-d || dy===d, st = face ? 1 : 2*d;
+        for(let dx=-d; dx<=d; dx+=st){
+          const nx=x+dx; if(nx<0||nx>=W) continue;
+          if(g[(nz*H+ny)*W+nx]===id){ n++; if(Math.random()*n<1){ _bx=dx; _by=dy; _bz=dz; } }
+        }
+      }
+    }
+    if(n) return true;
+  }
+  return false;
+}
+function stepOpts(sx, sy, sz){ return [[sx,sy,sz],[sx,sy,0],[sx,0,sz],[0,sy,sz],[sx,0,0],[0,sy,0],[0,0,sz]]; }
+function stepToward(w, x, y, z, sx, sy, sz, through){
+  const i=idx(w,x,y,z);
+  for(const o of stepOpts(sx,sy,sz)){ if(!o[0]&&!o[1]&&!o[2]) continue; const nx=x+o[0], ny=y+o[1], nz=z+o[2];
+    if(!inBox(w,nx,ny,nz)) continue; const j=idx(w,nx,ny,nz);
+    if(canEnter(w,j,through,w.g[i])){ moveCell(w, i, j); return true; } }
+  return false;
+}
+// "goes on" choice: undefined/'first' = an empty block if there is one, else anything;
+// 'any' = any block at all; 0 = empty blocks only; a thing id = only on that thing.
+function ontoOk(v, onto){ if(onto==='any') return true; if(onto===0) return v===0; if(onto>0) return v===onto; return true; }
+function pickNear(w, centres, onto, skipA, skipB){
+  const W=w.W, H=w.H, g=w.g; let spot=-1, n=0, spotE=-1, nE=0;
+  for(const c of centres){ const cx=c%W, cy=((c/W)|0)%H, cz=(c/(W*H))|0;
+    for(const o of DIRS.any8){ const nx=cx+o[0], ny=cy+o[1], nz=cz+o[2]; if(!inBox(w,nx,ny,nz)) continue; const k=idx(w,nx,ny,nz);
+      if(k===skipA || k===skipB) continue;
+      const v=g[k];
+      if(onto===undefined || onto==='first'){ if(v===0){ nE++; if(Math.random()*nE<1) spotE=k; } n++; if(Math.random()*n<1) spot=k; }
+      else if(ontoOk(v,onto)){ n++; if(Math.random()*n<1) spot=k; } } }
+  return spotE>=0 ? spotE : spot;
+}
+// Try one rule for the block at x,y,z. Returns true if it fired.
+function tryRule(w, x, y, z, t, r){
+  if(r.off) return false;
+  if(r.chance<100 && Math.random()*100 >= r.chance) return false;
+  if(!check(w, x, y, z, r, r.act, true)) return false;
+  const nc = _nc;
+  if(r.and && !check(w, x, y, z, r.and, null, false)) return false;
+  const W=w.W, H=w.H, g=w.g, i=idx(w,x,y,z); let j=-1, jx=0, jy=0, jz=0;
+  if(NEEDS_TARGET[r.act]){
+    if(!nc) return false;
+    j = _cand[nc===1 ? 0 : (Math.random()*nc)|0];
+    jx=j%W; jy=((j/W)|0)%H; jz=(j/(W*H))|0;
+  }
+  switch(r.act){
+    case 'move': {
+      const dx=jx-x, dy=jy-y, dz=jz-z;
+      if(Math.abs(dx)<=1 && Math.abs(dy)<=1 && Math.abs(dz)<=1){ if(w.done[j]) return false; moveCell(w,i,j); return true; }
+      // far away (within 2/3/5 blocks): walk one step toward it, through anything that isn't the same thing
+      for(const o of stepOpts(Math.sign(dx),Math.sign(dy),Math.sign(dz))){
+        if(!o[0]&&!o[1]&&!o[2]) continue; const nx=x+o[0], ny=y+o[1], nz=z+o[2];
+        if(!inBox(w,nx,ny,nz)) continue; const k=idx(w,nx,ny,nz);
+        if(!w.done[k] && g[k]!==t){ moveCell(w,i,k); return true; }
+      }
+      return false;
+    }
+    case 'become': put(w,i,r.into); return true;
+    case 'make': put(w,j,r.into); w.done[i]=1; return true;
+    case 'add': {
+      const spot=pickNear(w,[i],r.onto,i,-1);
+      if(spot<0) return false; put(w,spot,r.into); w.done[i]=1; return true;
+    }
+    case 'swap': if(j===i || w.done[j]) return false; moveCell(w,i,j); return true;
+    case 'pull': {
+      if(!g[j] || w.done[j]) return false;
+      const k=idx(w, jx+Math.sign(x-jx), jy+Math.sign(y-jy), jz+Math.sign(z-jz));
+      if(k===i || w.done[k]) return false; moveCell(w,j,k); w.done[i]=1; return true;
+    }
+    case 'share': { if(!g[j]) return false; const h=w.food[i]>>1; if(!h) return false; w.food[i]-=h; w.food[j]=Math.min(255,w.food[j]+h); return true; }
+    case 'young': w.age[i]=0; return true;
+    case 'sound': { if(!w.sounds) w.sounds=[]; if(w.sounds.length<300) w.sounds.push((r.snd||'beep')+'|'+(r.pitch||'mid'), x/W); return true; }
+    case 'remove': put(w,j,0); w.done[i]=1; return true;
+    case 'spread': put(w,j,t); w.done[i]=1; return true;
+    case 'vanish': put(w,i,0); return true;
+    case 'stay': w.done[i]=1; return true;
+    case 'eat': put(w,j,r.into); if(w.food[i]<255) w.food[i]++; w.done[i]=1; return true;
+    case 'mate': {
+      // baby (same thing) goes on a block next to either parent, the way "goes on" says
+      const spot=pickNear(w,[i,j],r.onto,i,j);
+      if(spot<0) return false;
+      put(w,spot,t); w.food[i]=0; w.done[i]=1; return true;
+    }
+    case 'wander': {
+      let n=0;
+      for(const o of SIDES6){ const nx=x+o[0], ny=y+o[1], nz=z+o[2]; if(inBox(w,nx,ny,nz)){ const k=idx(w,nx,ny,nz); if(canEnter(w,k,r.through||0,t)) _cand[n++]=k; } }
+      if(!n) return false; moveCell(w,i,_cand[(Math.random()*n)|0]); return true;
+    }
+    case 'chase': case 'flee': {
+      if(!seek(w,x,y,z,r.into,8)) return false;
+      let sx=Math.sign(_bx), sy=Math.sign(_by), sz=Math.sign(_bz); if(r.act==='flee'){ sx=-sx; sy=-sy; sz=-sz; }
+      return stepToward(w,x,y,z,sx,sy,sz,r.through||0);
+    }
+    case 'push': {
+      if(!g[j]) return false;
+      const nx=jx+Math.sign(jx-x), ny=jy+Math.sign(jy-y), nz=jz+Math.sign(jz-z);
+      if(!inBox(w,nx,ny,nz)) return false; const k=idx(w,nx,ny,nz);
+      if(g[k]===t || w.done[k] || w.done[j]) return false;
+      moveCell(w,j,k); w.done[i]=1; return true;
+    }
+    case 'jump': case 'seed': {
+      const R=r.size||5;
+      const first = r.onto===undefined || r.onto==='first';
+      for(let tries=0; tries<40; tries++){
+        const rr=()=>Math.round((Math.random()*2-1)*R);
+        const nx=x+rr(), ny=y+rr(), nz=z+rr();
+        if(!inBox(w,nx,ny,nz)) continue; const k=idx(w,nx,ny,nz);
+        if(k===i) continue;
+        if(first ? (tries<20 && g[k]) : !ontoOk(g[k], r.onto)) continue;
+        if(r.act==='jump') moveCell(w,i,k); else { put(w,k,t); w.done[i]=1; }
+        return true;
+      }
+      return false;
+    }
+    case 'forget': w.food[i]=0; w.done[i]=1; return true;
+    case 'pause': w.paused = t; w.done[i]=1; return true;
+    case 'convert': case 'blast': case 'fillaround': {
+      // convert: changes only the blocks that match the "When" thing.
+      // fill around: covers empty blocks AND the thing the "When" part names (not itself, not what it already is)
+      const R=r.size||2, cw=r.not?EMPTY:r.what; let n=0;
+      for(let dz=-R;dz<=R;dz++) for(let dy=-R;dy<=R;dy++) for(let dx=-R;dx<=R;dx++){
+        if(dx*dx+dy*dy+dz*dz>R*R+R) continue; const nx=x+dx, ny=y+dy, nz=z+dz; if(!inBox(w,nx,ny,nz)) continue;
+        const k=idx(w,nx,ny,nz), v=g[k];
+        if(r.act==='blast'){ put(w,k,0); continue; }
+        if(k===i || v===r.into) continue;
+        if(r.act==='convert'){ if(cw===ANY ? (v>0 && v!==t) : cw===EDGE ? false : v===cw){ put(w,k,r.into); n++; } }
+        else if(v===0 || (cw>0 && v===cw) || (cw===ANY && v!==t)){ put(w,k,r.into); n++; }
+      }
+      if(r.act!=='blast' && !n) return false;
+      w.done[i]=1; return true;
+    }
+  }
+  return false;
+}
+const _ord = new Int32Array(256);
+function step(w){
+  const W=w.W, H=w.H, D=w.D, g=w.g, done=w.done, age=w.age, WH=W*H;
+  done.fill(0);
+  // counts at the start of the step, for "in the whole box there are" (cnt[0] = all filled blocks)
+  if(!w.cnt || w.cnt.length < w.nextId+1) w.cnt = new Int32Array(w.nextId+8);
+  const cnt=w.cnt; cnt.fill(0);
+  for(let i=0;i<g.length;i++){ const v=g[i]; if(v){ cnt[0]++; if(v<cnt.length) cnt[v]++; } }
+  const R = [];
+  for(const t of w.things) if(t.rules.length) R[t.id]=t.rules;
+  const flip = w.tick & 1, flipZ = (w.tick>>1) & 1;
+  for(let y=H-1;y>=0;y--){
+    for(let kz=0;kz<D;kz++){
+      const z = flipZ ? kz : D-1-kz, row=(z*H+y)*W;
+      for(let k=0;k<W;k++){
+        const x = flip ? k : W-1-k, i=row+x;
+        if(done[i]) continue;
+        const t=g[i]; if(!t) continue;
+        const rules=R[t]; if(!rules) continue;
+        // EVERY rule whose When part is true happens (in a random order, so list order never matters).
+        // If the thing moves, the next rules are checked where it is now; if it is gone, it stops.
+        const n=rules.length;
+        for(let r=0;r<n;r++) _ord[r]=r;
+        for(let r=n-1;r>0;r--){ const q=(Math.random()*(r+1))|0, o=_ord[r]; _ord[r]=_ord[q]; _ord[q]=o; }
+        let cx=x, cy=y, cz=z;
+        for(let r=0;r<n;r++){
+          _self=(cz*H+cy)*W+cx;
+          tryRule(w,cx,cy,cz,t,rules[_ord[r]]);
+          if(g[_self]!==t) break;
+          cx=_self%W; cy=((_self/W)|0)%H; cz=(_self/WH)|0;
+        }
+        _self=-1;
+      }
+    }
+  }
+  for(let i=0;i<g.length;i++){ if(g[i]){ if(age[i]<65535) age[i]++; } else age[i]=0; }
+  w.tick++;
+}
+function countFilled(w){ let n=0; const g=w.g; for(let i=0;i<g.length;i++) if(g[i]) n++; return n; }
+function removeThing(w, id){
+  for(let i=0;i<w.g.length;i++) if(w.g[i]===id) w.g[i]=0;
+  w.things = w.things.filter(t=>t.id!==id);
+  for(const t of w.things){
+    t.rules = t.rules.filter(r=>!(USES_THING[r.act] && !(r.act==='eat'||r.act==='mate') && r.into===id));
+    for(const r of t.rules){ if(r.what===id) r.what=EMPTY; if(r.and && r.and.what===id) r.and.what=EMPTY; if(r.into===id) r.into=0; if(r.through===id) r.through=0; if(r.onto===id) delete r.onto; }
+  }
+}
+// resize keeps the bottom of the box where it is (things sit on the floor)
+function resizeWorld(w, W, H, D){
+  const N=W*H*D, ng = new Uint16Array(N), oy=H-w.H;
+  for(let z=0;z<Math.min(D,w.D);z++) for(let y=0;y<w.H;y++){ const ny=y+oy; if(ny<0||ny>=H) continue;
+    for(let x=0;x<Math.min(W,w.W);x++) ng[(z*H+ny)*W+x]=w.g[(z*w.H+y)*w.W+x]; }
+  w.W=W; w.H=H; w.D=D; w.g=ng; w.age=new Uint16Array(N); w.food=new Uint8Array(N); w.rnd=randBytes(N); w.done=new Uint8Array(N);
+}
+// run-length pack: "id*count,id*count"
+function packGrid(g){
+  const out=[]; let cur=g[0], n=0;
+  for(let i=0;i<g.length;i++){ if(g[i]===cur) n++; else { out.push(cur+'*'+n); cur=g[i]; n=1; } }
+  out.push(cur+'*'+n); return out.join(',');
+}
+function unpackGrid(s, len){
+  const g=new Uint16Array(len); let p=0;
+  for(const part of s.split(',')){ const [v,n]=part.split('*').map(Number); for(let k=0;k<n&&p<len;k++) g[p++]=v; }
+  return g;
+}
+function serialize(w){ return JSON.stringify({v:1, dim:3, W:w.W, H:w.H, D:w.D, nextId:w.nextId, things:w.things, mysnd:w.mysnd||[], grid:packGrid(w.g), food:packGrid(w.food)}); }
+function deserialize(s){
+  const d=JSON.parse(s); if(!d.D) throw new Error('not a 3D save');
+  const w=makeWorld(d.W,d.H,d.D), N=d.W*d.H*d.D;
+  w.things=d.things; for(const t of w.things) if(t.paid===undefined) t.paid=true; w.nextId=d.nextId; w.mysnd=d.mysnd||[]; w.g=unpackGrid(d.grid, N); if(d.food) w.food.set(unpackGrid(d.food, N)); return w;
+}
+if(typeof module!=='undefined') module.exports={NO_TARGET_DIRS,ACT_NAMES,DIR_NAMES,DIRS,makeWorld,addThing,newRule,step,countFilled,removeThing,resizeWorld,serialize,deserialize,packGrid,unpackGrid,thingById,idx,EMPTY,ANY,EDGE};
+
+</script>
+
+<script>
+// ---------- UI ----------
+const $ = s => document.querySelector(s);
+const cv = $('#cv');
+const AUTO_KEY = 'gridmaker3d.auto.v1', SAVES_KEY = 'gridmaker3d.saves.v1';
+let world, playing=false, tool='draw', brush=1, sel=0, dirty=true, ruleThing=0;
+
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.style.opacity=1; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.opacity=0,1600); }
+function hexRgb(h){ const n=parseInt(h.slice(1),16); return [n>>16&255, n>>8&255, n&255]; }
+const AS=8; // picture size
+function hasArt(t){ return (t.art && t.art.some(c=>c)) || !!(t.eachSide && t.faces && t.faces.some(a=>a && a.some(c=>c))); }
+// sides: 0 front, 1 back, 2 left, 3 right, 4 top, 5 bottom. Front (and "same on all sides") is t.art; the other 5 live in t.faces[1..5].
+const SIDE_NAMES=['Front','Back','Left','Right','Top','Bottom'];
+function sidePic(t,f){ if(!t.eachSide || f===0) return t.art; return (t.faces && t.faces[f]) || null; }
+
+// ----- WebGL renderer -----
+const gl = cv.getContext('webgl2', {antialias:true});
+if(!gl){ document.body.innerHTML='<div style="padding:40px;font:18px system-ui;color:#fff;background:#191b22;height:100%">Gridmaker 3D needs WebGL 2, and this browser does not have it turned on.</div>'; throw new Error('no webgl2'); }
+function shader(type, src){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+function program(vs, fs){ const p=gl.createProgram(); gl.attachShader(p,shader(gl.VERTEX_SHADER,vs)); gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(p); if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; }
+const boxProg = program(`#version 300 es
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNorm; layout(location=2) in vec2 aUV; layout(location=3) in vec4 aInst;
+uniform mat4 uVP; out vec3 vN; out vec2 vUV; flat out int vSlot; out vec3 vW;
+void main(){ vec3 p=aPos+aInst.xyz; vW=p; vN=aNorm; vUV=aUV; vSlot=int(aInst.w); gl_Position=uVP*vec4(p,1.0); }`,
+`#version 300 es
+precision highp float; in vec3 vN; in vec2 vUV; flat in int vSlot; in vec3 vW; uniform sampler2D uTex; uniform vec3 uEye; out vec4 o;
+void main(){ int f=vN.z>0.5?0:(vN.z<-0.5?1:(vN.x<-0.5?2:(vN.x>0.5?3:(vN.y>0.5?4:5)))); ivec2 tc=ivec2(f*8+min(int(vUV.x*8.0),7), vSlot*8+min(int(vUV.y*8.0),7)); vec3 c=texelFetch(uTex,tc,0).rgb;
+  float l=0.42+0.58*max(dot(vN,normalize(vec3(0.45,0.85,0.3))),0.0); l*=1.0-0.12*abs(vN.x);
+  float e=min(min(vUV.x,1.0-vUV.x),min(vUV.y,1.0-vUV.y)); if(e<0.045) l*=0.8;
+  o=vec4(c*l,1.0); }`);
+const lineProg = program(`#version 300 es
+layout(location=0) in vec3 aPos; layout(location=1) in vec4 aCol; uniform mat4 uVP; out vec4 vC;
+void main(){ vC=aCol; gl_Position=uVP*vec4(aPos,1.0); }`,
+`#version 300 es
+precision highp float; in vec4 vC; out vec4 o; void main(){ o=vC; }`);
+// one cube: 6 faces x 2 triangles, each face with its own normal + 0..1 texture coords
+const cubeVerts = (()=>{
+  const F=[[[1,0,0],[0,0,-1],[0,1,0]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[1,0,0],[0,0,-1]],[[0,-1,0],[1,0,0],[0,0,1]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[-1,0,0],[0,1,0]]];
+  const out=[];
+  for(const [n,u,v] of F) for(const [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+    for(let k=0;k<3;k++) out.push(0.5+n[k]*0.5+u[k]*(a-0.5)+v[k]*(b-0.5));
+    out.push(...n, a, 1-b);
+  }
+  return new Float32Array(out);
+})();
+const boxVao=gl.createVertexArray(); gl.bindVertexArray(boxVao);
+const cubeBuf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,cubeBuf); gl.bufferData(gl.ARRAY_BUFFER,cubeVerts,gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,32,0);
+gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,3,gl.FLOAT,false,32,12);
+gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,2,gl.FLOAT,false,32,24);
+const instBuf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);
+gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3,4,gl.FLOAT,false,16,0); gl.vertexAttribDivisor(3,1);
+const lineVao=gl.createVertexArray(); gl.bindVertexArray(lineVao);
+const lineBuf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,lineBuf);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);
+gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,4,gl.FLOAT,false,28,12);
+gl.bindVertexArray(null);
+// texture atlas: one row of 6 sides (front, back, left, right, top, bottom), 8x8 pixels each, per thing (slot 0 unused)
+const SLOTS=256, atlas=gl.createTexture(), atlasPx=new Uint8Array(48*8*SLOTS*4);
+gl.bindTexture(gl.TEXTURE_2D, atlas);
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,48,8*SLOTS,0,gl.RGBA,gl.UNSIGNED_BYTE,atlasPx);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+let slotOf=new Uint16Array(65536);
+function rebuildColors(){
+  slotOf.fill(0); atlasPx.fill(0);
+  world.things.forEach((t,n)=>{
+    const s=n+1; if(s>=SLOTS) return; slotOf[t.id]=s;
+    const base=hexRgb(t.color);
+    for(let f=0;f<6;f++){ const pic=sidePic(t,f);
+    for(let k=0;k<64;k++){
+      const c = pic && pic[k] ? hexRgb(pic[k]) : base;
+      const sp = (t.speckle && !(pic && pic[k])) ? (((((s*64+k)*2654435761)>>>27)&15)-8)*3 : 0;
+      const p=((s*8+(k>>3))*48+f*8+(k&7))*4; atlasPx[p]=Math.max(0,Math.min(255,c[0]+sp)); atlasPx[p+1]=Math.max(0,Math.min(255,c[1]+sp)); atlasPx[p+2]=Math.max(0,Math.min(255,c[2]+sp)); atlasPx[p+3]=255;
+    } }
+  });
+  gl.bindTexture(gl.TEXTURE_2D, atlas);
+  gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,48,8*SLOTS,gl.RGBA,gl.UNSIGNED_BYTE,atlasPx);
+  dirty=true;
+}
+// ----- camera (orbits the middle of the box) -----
+let yaw=0.7, pitch=0.55, dist=60, cut=0; // cut = how many top layers are hidden ("See inside")
+function resetView(){ yaw=0.7; pitch=0.55; dist=Math.max(world.W,world.H,world.D)*1.9; dirty=true; }
+function camera(){
+  const tx=world.W/2, ty=world.H/2, tz=world.D/2;
+  const eye=[tx+dist*Math.cos(pitch)*Math.sin(yaw), ty+dist*Math.sin(pitch), tz+dist*Math.cos(pitch)*Math.cos(yaw)];
+  const f=norm([tx-eye[0],ty-eye[1],tz-eye[2]]), r=norm(cross(f,[0,1,0])), u=cross(r,f);
+  return {eye,f,r,u,fov:0.9,aspect:cv.width/cv.height};
+}
+function norm(v){ const l=Math.hypot(v[0],v[1],v[2])||1; return [v[0]/l,v[1]/l,v[2]/l]; }
+function cross(a,b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+function dot(a,b){ return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+function viewProj(c){
+  const near=0.5, far=dist*4+400, t=1/Math.tan(c.fov/2), a=c.aspect;
+  const P=[t/a,0,0,0, 0,t,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0];
+  const {r,u,f,eye}=c;
+  const V=[r[0],u[0],-f[0],0, r[1],u[1],-f[1],0, r[2],u[2],-f[2],0, -dot(r,eye),-dot(u,eye),dot(f,eye),1];
+  const M=new Float32Array(16);
+  for(let col=0;col<4;col++) for(let row=0;row<4;row++){ let s=0; for(let k=0;k<4;k++) s+=P[k*4+row]*V[col*4+k]; M[col*4+row]=s; }
+  return M;
+}
+function fitCanvas(){
+  const st=$('#stage'); cv.width=Math.max(50,st.clientWidth); cv.height=Math.max(50,st.clientHeight);
+  $('#gsize').value = world.W+'x'+world.H+'x'+world.D;
+  buildCutList(); dirty=true;
+}
+function buildCutList(){
+  const s=$('#cut'); s.innerHTML='';
+  for(let k=0;k<world.H;k++){ const o=document.createElement('option'); o.value=k; o.textContent = k ? 'See inside: hide top '+k : 'See inside: off'; s.append(o); }
+  cut=Math.min(cut, world.H-1); s.value=cut;
+}
+let inst=new Float32Array(0);
+function shown(x,y,z){ return y>=cut; }
+function render(){
+  const W=world.W, H=world.H, D=world.D, g=world.g;
+  if(inst.length < g.length*4) inst=new Float32Array(g.length*4);
+  let n=0;
+  for(let z=0;z<D;z++) for(let y=cut;y<H;y++){ const row=(z*H+y)*W;
+    for(let x=0;x<W;x++){ const v=g[row+x]; if(!v) continue;
+      // only blocks you can see (at least one side open)
+      if(x>0 && x<W-1 && y>cut && y<H-1 && z>0 && z<D-1 && g[row+x-1] && g[row+x+1] && g[row+x-W] && g[row+x+W] && g[row+x-W*H] && g[row+x+W*H]) continue;
+      inst[n*4]=x; inst[n*4+1]=H-1-y; inst[n*4+2]=z; inst[n*4+3]=slotOf[v]; n++; } }
+  const c=camera(), VP=viewProj(c);
+  gl.viewport(0,0,cv.width,cv.height);
+  gl.clearColor(0.043,0.051,0.07,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+  if(n){
+    gl.useProgram(boxProg); gl.uniformMatrix4fv(gl.getUniformLocation(boxProg,'uVP'),false,VP);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,atlas); gl.uniform1i(gl.getUniformLocation(boxProg,'uTex'),0);
+    gl.bindVertexArray(boxVao); gl.bindBuffer(gl.ARRAY_BUFFER,instBuf); gl.bufferData(gl.ARRAY_BUFFER,inst.subarray(0,n*4),gl.DYNAMIC_DRAW);
+    gl.drawArraysInstanced(gl.TRIANGLES,0,36,n);
+  }
+  // lines: floor grid, the box edges, the cursor / shape outline
+  const L=[]; const ln=(a,b,col)=>L.push(a[0],a[1],a[2],...col,b[0],b[1],b[2],...col);
+  const fc=[1,1,1,0.07], bc=[1,1,1,0.22];
+  for(let x=1;x<W;x++) ln([x,0.002,0],[x,0.002,D],fc);
+  for(let z=1;z<D;z++) ln([0,0.002,z],[W,0.002,z],fc);
+  const top=H-cut;
+  const boxLines=(x0,y0,z0,x1,y1,z1,col)=>{ const P=[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]];
+    for(const [a,b] of [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]) ln(P[a],P[b],col); };
+  boxLines(0,0,0,W,top,D,bc);
+  const cur = shapeCells();
+  if(cur){ const e=0.02, col = paintId===0 && painting ? [1,0.45,0.45,0.95] : [1,1,1,0.9];
+    boxLines(cur[0]-e, H-1-cur[4]-e, cur[2]-e, cur[3]+1+e, H-cur[1]+e, cur[5]+1+e, col); }
+  gl.useProgram(lineProg); gl.uniformMatrix4fv(gl.getUniformLocation(lineProg,'uVP'),false,VP);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  gl.bindVertexArray(lineVao); gl.bindBuffer(gl.ARRAY_BUFFER,lineBuf); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(L),gl.DYNAMIC_DRAW);
+  gl.drawArrays(gl.LINES,0,L.length/7);
+  gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
+  const pct = Math.round(countFilled(world)/g.length*100);
+  $('#fillpct').textContent=pct+'%'; $('#fillbar div').style.width=pct+'%';
+  $('#stepn').textContent='Step '+world.tick;
+}
+
+// ----- pointing at blocks -----
+// grid space: x right, y DOWN (0 = top layer), z. Block (x,y,z) fills [x,x+1) [y,y+1) [z,z+1).
+function rayFromEvent(e){
+  const r=cv.getBoundingClientRect(), c=camera();
+  const nx=((e.clientX-r.left)/r.width)*2-1, ny=1-((e.clientY-r.top)/r.height)*2, t=Math.tan(c.fov/2);
+  const d=norm([c.f[0]+c.r[0]*nx*t*c.aspect+c.u[0]*ny*t, c.f[1]+c.r[1]*nx*t*c.aspect+c.u[1]*ny*t, c.f[2]+c.r[2]*nx*t*c.aspect+c.u[2]*ny*t]);
+  const H=world.H;
+  return {o:[c.eye[0], H-c.eye[1], c.eye[2]], d:[d[0], -d[1], d[2]]};
+}
+// first shown block the ray hits: {c:[x,y,z], n:[normal]}; if none, the floor: {c:[x,H,z], n:[0,-1,0], floor:true}
+function raycast(ray){
+  const W=world.W, H=world.H, D=world.D, S=[W,H,D], o=ray.o, d=ray.d;
+  let t0=0, t1=1e9;
+  for(let k=0;k<3;k++){
+    if(Math.abs(d[k])<1e-9){ if(o[k]<0||o[k]>S[k]) return null; continue; }
+    let a=(0-o[k])/d[k], b=(S[k]-o[k])/d[k]; if(a>b){ const q=a; a=b; b=q; }
+    t0=Math.max(t0,a); t1=Math.min(t1,b);
+  }
+  if(t0>t1) return null;
+  const p=[o[0]+d[0]*(t0+1e-6), o[1]+d[1]*(t0+1e-6), o[2]+d[2]*(t0+1e-6)];
+  const c=[Math.min(W-1,Math.max(0,Math.floor(p[0]))), Math.min(H-1,Math.max(0,Math.floor(p[1]))), Math.min(D-1,Math.max(0,Math.floor(p[2])))];
+  const st=[], tMax=[], tD=[];
+  // which face we came in through (for a hit right on the box wall)
+  let n=[0,0,0]; { let best=-1, bk=0; for(let k=0;k<3;k++){ if(Math.abs(d[k])<1e-9) continue; const a=((d[k]>0?0:S[k])-o[k])/d[k]; if(a>best){ best=a; bk=k; } } n[bk]=d[bk]>0?-1:1; }
+  for(let k=0;k<3;k++){ st[k]=d[k]>0?1:-1; tD[k]=Math.abs(1/(d[k]||1e-9)); const edge = d[k]>0 ? c[k]+1 : c[k]; tMax[k]=t0+Math.abs((edge-p[k])/(d[k]||1e-9)); }
+  for(let guard=0; guard<W+H+D+3; guard++){
+    if(c[1]>=cut && world.g[(c[2]*H+c[1])*W+c[0]]) return {c:c.slice(), n};
+    let k = tMax[0]<tMax[1] ? (tMax[0]<tMax[2]?0:2) : (tMax[1]<tMax[2]?1:2);
+    c[k]+=st[k]; n=[0,0,0]; n[k]=-st[k]; tMax[k]+=tD[k];
+    if(c[k]<0||c[k]>=S[k]){
+      if(k===1 && c[1]>=H) return {c:[c[0],H,c[2]], n:[0,-1,0], floor:true};
+      return null;
+    }
+  }
+  return null;
+}
+// where a click lands: drawing goes on the face you point at, erasing takes the block you point at
+function targetOf(e, erase, fill){
+  const h=raycast(rayFromEvent(e)); if(!h) return null;
+  if(erase && h.floor) return null;
+  const c = (erase || (fill && !h.floor)) ? h.c : [h.c[0]+h.n[0], h.c[1]+h.n[1], h.c[2]+h.n[2]];
+  if(!inBox(world,c[0],c[1],c[2])) return null;
+  return {c, n:h.n, axis: h.n[0]?0 : h.n[1]?1 : 2};
+}
+// while dragging, stay on the flat layer the drag started on
+function onPlane(e, plane){
+  const ray=rayFromEvent(e), a=plane.axis, v=plane.c[a]+0.5;
+  if(Math.abs(ray.d[a])<1e-6) return null;
+  const t=(v-ray.o[a])/ray.d[a]; if(t<=0) return null;
+  const p=[0,1,2].map(k=> k===a ? plane.c[a] : Math.floor(ray.o[k]+ray.d[k]*t));
+  const S=[world.W,world.H,world.D]; for(let k=0;k<3;k++) p[k]=Math.max(0,Math.min(S[k]-1,p[k]));
+  return p;
+}
+
+// ----- drawing -----
+let painting=0, last=null, shape=null, paintId=0, sprayT=null, undoStack=[], hover=null, plane=null;
+function setCell(x,y,z,id){ if(inBox(world,x,y,z)){ const i=idx(world,x,y,z); world.g[i]=id; world.age[i]=0; } }
+function dabBox(c){ const b=brush, o=Math.floor((b-1)/2); return [c[0]-o,c[1]-o,c[2]-o,c[0]-o+b-1,c[1]-o+b-1,c[2]-o+b-1]; }
+function dab(c,id){ const B=dabBox(c); for(let z=B[2];z<=B[5];z++) for(let y=B[1];y<=B[4];y++) for(let x=B[0];x<=B[3];x++) setCell(x,y,z,id); }
+function line(a,b,id){
+  const n=Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]),Math.abs(b[2]-a[2]),1);
+  for(let k=0;k<=n;k++) dab([0,1,2].map(q=>Math.round(a[q]+(b[q]-a[q])*k/n)),id);
+}
+// a box on the layer you dragged across; brush size = how thick it is (away from the face you clicked)
+function boxRange(s){
+  const a=s.a, b=s.b, ax=s.axis, R=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.min(a[2],b[2]),Math.max(a[0],b[0]),Math.max(a[1],b[1]),Math.max(a[2],b[2])];
+  const dir = s.erase ? -s.n[ax] : s.n[ax];
+  if(dir>0) R[3+ax]+=brush-1; else R[ax]-=brush-1;
+  return R;
+}
+function box(s,id){ const R=boxRange(s); for(let z=R[2];z<=R[5];z++) for(let y=R[1];y<=R[4];y++) for(let x=R[0];x<=R[3];x++) setCell(x,y,z,id); }
+function ball(c,e,id){
+  const R=Math.round(Math.hypot(e[0]-c[0],e[1]-c[1],e[2]-c[2]));
+  for(let dz=-R;dz<=R;dz++) for(let dy=-R;dy<=R;dy++) for(let dx=-R;dx<=R;dx++) if(dx*dx+dy*dy+dz*dz<=R*R+R) setCell(c[0]+dx,c[1]+dy,c[2]+dz,id);
+}
+function spray(c,id){
+  const R=Math.max(3,brush*3);
+  for(let k=0;k<brush+3;k++){ let x,y,z; do{ x=Math.random()*2-1; y=Math.random()*2-1; z=Math.random()*2-1; }while(x*x+y*y+z*z>1);
+    setCell(Math.round(c[0]+x*R), Math.round(c[1]+y*R), Math.round(c[2]+z*R), id); }
+}
+// fill = flood on the one flat layer you clicked
+function flood(t,id){
+  const c=t.c, ax=t.axis, W=world.W, H=world.H, D=world.D, g=world.g, from=g[idx(world,c[0],c[1],c[2])]; if(from===id) return;
+  const st=[c.slice()], other=[0,1,2].filter(k=>k!==ax);
+  while(st.length){ const p=st.pop(); if(!inBox(world,p[0],p[1],p[2])) continue; const i=idx(world,p[0],p[1],p[2]); if(g[i]!==from) continue;
+    g[i]=id; world.age[i]=0;
+    for(const k of other) for(const s of [-1,1]){ const q=p.slice(); q[k]+=s; st.push(q); } }
+}
+// the outline box to show: [x0,y0,z0,x1,y1,z1] in grid space
+function shapeCells(){
+  if(shape){
+    if(shape.tool==='box') return boxRange(shape);
+    const a=shape.a, b=shape.b;
+    if(shape.tool==='line') return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.min(a[2],b[2]),Math.max(a[0],b[0]),Math.max(a[1],b[1]),Math.max(a[2],b[2])];
+    const R=Math.round(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])); return [a[0]-R,a[1]-R,a[2]-R,a[0]+R,a[1]+R,a[2]+R];
+  }
+  if(hover) return tool==='pick'||tool==='fill' ? [...hover.c,...hover.c] : dabBox(hover.c);
+  return null;
+}
+function pushUndo(){ undoStack.push({W:world.W,H:world.H,D:world.D,g:world.g.slice()}); if(undoStack.length>40) undoStack.shift(); }
+function undo(){
+  const u=undoStack.pop();
+  if(!u || u.W!==world.W || u.H!==world.H || u.D!==world.D){ undoStack=[]; toast('Nothing to undo'); return; }
+  world.g.set(u.g); world.age.fill(0); markChanged(); toast('Undone');
+}
+function pickAt(e){
+  const h=raycast(rayFromEvent(e)), v = h && !h.floor ? world.g[idx(world,h.c[0],h.c[1],h.c[2])] : 0;
+  sel=v; if(v) ruleThing=v; renderThings(); renderRules();
+}
+let spinning=null;
+cv.addEventListener('wheel', e=>{ e.preventDefault(); dist=Math.max(4, Math.min(600, dist*Math.pow(1.0015,e.deltaY))); dirty=true; }, {passive:false});
+cv.addEventListener('contextmenu', e=>e.preventDefault());
+cv.addEventListener('mousedown', e=>{ if(e.button===1) e.preventDefault(); });
+cv.addEventListener('pointerdown', e=>{
+  if(e.button===1 || (e.button===0 && e.shiftKey)){ e.preventDefault(); cv.setPointerCapture(e.pointerId); spinning={x:e.clientX, y:e.clientY, moved:false, mid:e.button===1, e}; cv.style.cursor='grabbing'; return; }
+  if(e.button===0 && (e.altKey || tool==='pick')){ e.preventDefault(); pickAt(e); return; }
+  if(e.button!==0 && e.button!==2) return;
+  const erase = e.button===2;
+  const t = targetOf(e, erase, tool==='fill');
+  if(!t){ if(erase) toast('Point at a block to erase it'); return; }
+  cv.setPointerCapture(e.pointerId);
+  paintId = erase ? 0 : sel;
+  pushUndo(); plane=t; hover=null;
+  if(tool==='fill'){ flood(t,paintId); payFor(paintId); markChanged(); return; }
+  if(tool==='box'||tool==='line'||tool==='circle'){ shape={tool, a:t.c, b:t.c, axis:t.axis, n:t.n, erase}; painting=2; dirty=true; return; }
+  painting=1; last=t.c;
+  if(tool==='spray'){ spray(t.c,paintId); clearInterval(sprayT); sprayT=setInterval(()=>{ spray(last,paintId); markChanged(); },40); }
+  else dab(t.c,paintId);
+  payFor(paintId); markChanged();
+});
+cv.addEventListener('pointermove', e=>{
+  if(spinning){
+    const dx=e.clientX-spinning.x, dy=e.clientY-spinning.y;
+    if(Math.abs(dx)+Math.abs(dy)>3) spinning.moved=true;
+    if(spinning.moved){ yaw-=dx*0.008; pitch=Math.max(-1.45,Math.min(1.45,pitch+dy*0.008)); spinning.x=e.clientX; spinning.y=e.clientY; dirty=true; }
+    return;
+  }
+  if(!painting){ const t=targetOf(e, e.buttons===2 || tool==='pick', tool==='fill'); const was=hover; hover=t; if(t||was) dirty=true; return; }
+  const c=onPlane(e, plane); if(!c) return;
+  if(painting===2){ shape.b=c; dirty=true; return; }
+  if(tool==='spray'){ last=c; return; }
+  line(last,c,paintId); last=c; markChanged();
+});
+cv.addEventListener('pointerleave', ()=>{ if(hover){ hover=null; dirty=true; } });
+window.addEventListener('pointerup', ()=>{
+  if(spinning){ if(!spinning.moved && spinning.mid) pickAt(spinning.e); spinning=null; cv.style.cursor=''; return; }
+  clearInterval(sprayT); sprayT=null;
+  if(painting===2 && shape){
+    if(shape.tool==='box') box(shape,paintId);
+    else if(shape.tool==='line') line(shape.a,shape.b,paintId);
+    else ball(shape.a,shape.b,paintId);
+    shape=null; payFor(paintId); markChanged();
+  }
+  painting=0;
+});
+
+function markChanged(){ dirty=true; needSave=true; }
+// ----- money -----
+const PAY = 10, BANK = 'http://127.0.0.1:47123', PEND_KEY = 'gridmaker3d.pending.v1';
+let bankBal = null;
+function pending(){ return +(localStorage.getItem(PEND_KEY)||0); }
+function payFor(id){
+  const t = id && thingById(world,id); if(!t || t.paid) return;
+  t.paid = true; localStorage.setItem(PEND_KEY, pending()+PAY); needSave=true;
+  toast('+$'+PAY+' for making '+t.name+'!'); showMoney(); syncBank();
+}
+function showMoney(){
+  const m=$('#money'), box=$('#wallet');
+  m.textContent = (bankBal===null ? 0 : bankBal) + pending();
+  box.classList.toggle('off', bankBal===null);
+  box.title = bankBal===null ? 'Bank not running: money is kept here and sent when it starts (the bank only runs on your own computer).' : 'Money is kept in your bank. Spend it in your other games.';
+}
+let syncing=false;
+async function syncBank(){
+  if(syncing) return; syncing=true;
+  try{
+    const p = pending();
+    if(p>0){
+      const r = await (await fetch(BANK+'/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:p,from:'Gridmaker 3D',note:'made things'})})).json();
+      if(r.ok){ localStorage.setItem(PEND_KEY, pending()-p); bankBal=r.balance; }
+    } else {
+      bankBal = (await (await fetch(BANK+'/wallet')).json()).balance;
+    }
+  }catch(e){ bankBal=null; }
+  syncing=false; showMoney();
+}
+setInterval(syncBank, 5000);
+
+// ----- top bar -----
+$('#play').onclick=()=>{ playing=!playing; $('#play').textContent=playing?'Pause':'Play'; $('#play').classList.toggle('on',playing); };
+$('#stepb').onclick=()=>{ step(world); if(world.paused) ruleStop(); playWorldSounds(); markChanged(); };
+function ruleStop(){ const t=thingById(world, world.paused); world.paused=0; acc=0;
+  playing=false; $('#play').textContent='Play'; $('#play').classList.remove('on');
+  toast('Paused by a rule of '+(t?t.name:'a thing')+' (step '+world.tick+')'); }
+$('#brush').onchange=e=>brush=+e.target.value;
+$('#tool').onchange=e=>{ tool=e.target.value; dirty=true; };
+$('#undo').onclick=()=>undo();
+$('#cut').onchange=e=>{ cut=+e.target.value; dirty=true; };
+$('#gsize').onchange=e=>{ const [W,H,D]=e.target.value.split('x').map(Number); resizeWorld(world,W,H,D); undoStack=[]; fitCanvas(); resetView(); markChanged(); toast('Box is now '+W+' x '+H+' x '+D); };
+twoClick($('#clear'), 'Clear', ()=>{ pushUndo(); world.g.fill(0); world.age.fill(0); markChanged(); toast('Cleared'); });
+window.addEventListener('keydown', e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return;
+  if(e.code==='Space'){ e.preventDefault(); $('#play').click(); }
+  if((e.ctrlKey||e.metaKey) && e.code==='KeyZ'){ e.preventDefault(); undo(); }
+  if(!e.ctrlKey && !e.metaKey && e.code==='KeyF'){ resetView(); toast('View reset'); }
+});
+window.addEventListener('resize', fitCanvas);
+
+
+function twoClick(btn, label, fn){
+  btn.textContent=label;
+  btn.onclick=()=>{
+    if(btn.dataset.armed){ delete btn.dataset.armed; btn.textContent=label; btn.classList.remove('warn'); fn(); return; }
+    btn.dataset.armed=1; btn.textContent='Sure? click again'; btn.classList.add('warn');
+    setTimeout(()=>{ if(btn.isConnected && btn.dataset.armed){ delete btn.dataset.armed; btn.textContent=label; btn.classList.remove('warn'); } },3000);
+  };
+}
+
+// ----- things list -----
+function el(tag, props, kids){ const e=document.createElement(tag); if(props) Object.assign(e,props); if(kids) for(const k of kids) e.append(k); return e; }
+function renderThings(){
+  const box=$('#things'); box.innerHTML='';
+  const mk=(id,name,color)=>{
+    const row=el('div',{className:'thing'+(sel===id?' sel':'')});
+    const sw=el('div',{className:'sw'+(id?'':' empty')}); if(id) sw.style.background=color;
+    const th=id && thingById(world,id); if(th && hasArt(th)) sw.append(artCanvas(th));
+    row.append(sw, el('span',{textContent:name}));
+    if(id) row.append(el('span',{className:'cnt',id:'cnt'+id}));
+    row.onclick=()=>{ sel=id; if(id) ruleThing=id; renderThings(); renderRules(); };
+    box.append(row);
+  };
+  mk(0,'Empty (eraser)');
+  for(const t of world.things) mk(t.id,t.name,t.color);
+}
+function artCanvas(t){
+  const c=el('canvas'); c.width=AS; c.height=AS; const x=c.getContext('2d');
+  for(let k=0;k<AS*AS;k++){ x.fillStyle=(t.art&&t.art[k])||t.color; x.fillRect(k%AS,(k/AS)|0,1,1); }
+  return c;
+}
+function updateCounts(){
+  const c=new Uint32Array(world.nextId+1), g=world.g; for(let i=0;i<g.length;i++) c[g[i]]++;
+  for(const t of world.things){ const e=document.getElementById('cnt'+t.id); if(e) e.textContent=c[t.id]||''; }
+}
+setInterval(updateCounts, 500);
+const NICE=['#e05d5d','#f0a04b','#e8d35a','#7ed957','#3fc5b5','#4f8cff','#9a6bff','#e06bd0','#c9c9c9','#6b4a2b'];
+$('#newthing').onclick=()=>{
+  if(world.things.length>=200){ toast('That is a lot of things already'); return; }
+  const t=addThing(world,'Thing '+world.nextId, NICE[world.things.length%NICE.length], [], false);
+  sel=t.id; ruleThing=t.id; rebuildColors(); renderThings(); renderRules(); markChanged();
+  const n=$('#tname'); if(n){ n.focus(); n.select(); }
+};
+
+// ----- rules panel -----
+function thingOptions(includeSpecial){
+  const o=[];
+  if(includeSpecial){ o.push([EMPTY,'empty'],[ANY,'anything'],[EDGE,'the edge']); }
+  for(const t of world.things) o.push([t.id,t.name]);
+  return o;
+}
+const ACT_GROUPS = [['Sound',['sound']],
+  ['Move',['move','wander','chase','flee','jump','swap','push','pull','stay']],
+  ['Change itself',['become','vanish','young','forget']],
+  ['Change other blocks',['make','add','remove','spread','fillaround','convert','blast','seed']],
+  ['Food and babies',['eat','share','mate']],
+  ['Game',['pause']]];
+// a dropdown split into labelled groups; anything not in a group goes in "Other"
+function selGroups_(groups, options, value, onchange){
+  const s=el('select'), have=new Map(options.map(o=>[o[0],o[1]])), used=new Set();
+  for(const [label, keys] of groups){
+    const og=el('optgroup',{label});
+    for(const k of keys) if(have.has(k)){ og.append(el('option',{value:k,textContent:have.get(k)})); used.add(k); }
+    if(og.children.length) s.append(og);
+  }
+  const rest=options.filter(o=>!used.has(o[0]));
+  if(rest.length){ const og=el('optgroup',{label:'Other'}); for(const [v,l] of rest) og.append(el('option',{value:v,textContent:l})); s.append(og); }
+  s.value=value; s.onchange=()=>onchange(s.value); return s;
+}
+function sel_(options, value, onchange){
+  const s=el('select'); for(const [v,l] of options) s.append(el('option',{value:v,textContent:l}));
+  s.value=value; s.onchange=()=>onchange(s.value); return s;
+}
+const PRESETS = [['fall','Falls (like sand)'],['flow','Flows (like water)'],['rise','Floats up (like smoke)'],
+  ['spread','Spreads into empty blocks'],['grow','Grows upward (like a plant)'],['wander','Wanders around'],
+  ['eat','Eats another thing'],['chase','Chases another thing'],['run','Runs away from another thing'],
+  ['old','Dies of old age'],['boom','Blows up when it touches something']];
+function presetRules(k, t){
+  const o=world.things.find(x=>x.id!==t.id), other=o?o.id:t.id;
+  const R=(dir,what,act,extra)=>Object.assign(newRule(),{dir,what,act},extra||{});
+  switch(k){
+    case 'fall': return [R('below',EMPTY,'move'), R('downdiag',EMPTY,'move',{and:{dir:'below',not:true,what:EMPTY,min:1,cmp:'least'}})];
+    case 'flow': return [R('below',EMPTY,'move'), R('downdiag',EMPTY,'move',{and:{dir:'below',not:true,what:EMPTY,min:1,cmp:'least'}}), R('side',EMPTY,'move',{and:{dir:'below',not:true,what:EMPTY,min:1,cmp:'least'}})];
+    case 'rise': return [R('above',EMPTY,'move',{chance:75}), R('updiag',EMPTY,'move',{chance:50,and:{dir:'above',not:true,what:EMPTY,min:1,cmp:'least'}}), R('side',EMPTY,'move',{chance:25,and:{dir:'above',not:true,what:EMPTY,min:1,cmp:'least'}})];
+    case 'spread': return [R('any4',EMPTY,'spread',{chance:5})];
+    case 'grow': return [R('above',EMPTY,'spread',{chance:2})];
+    case 'wander': return [R('always',EMPTY,'wander',{chance:50})];
+    case 'eat': return [R('any4',other,'remove',{chance:50})];
+    case 'chase': return [R('always',EMPTY,'chase',{into:other,chance:50})];
+    case 'run': return [R('always',EMPTY,'flee',{into:other,chance:50})];
+    case 'old': return [R('older',EMPTY,'vanish',{min:300})];
+    case 'boom': return [R('any4',ANY,'blast',{size:3})];
+  }
+  return [];
+}
+function renderRules(){
+  const R=$('#right'); R.innerHTML='';
+  const t=thingById(world, ruleThing);
+  if(!t){
+    R.append(el('h2',{textContent:'Rules'}), el('div',{className:'hint',innerHTML:'Click <b>+ New thing</b> on the left to make your first thing. Give it a name, a colour and rules, then draw it in the box.<br><br>Every step, every rule whose When part is true happens. The order of the rules does not matter.'}));
+    return;
+  }
+  const name=el('input',{type:'text',id:'tname',value:t.name,maxLength:24}); name.style.flex='1';
+  name.oninput=()=>{ t.name=name.value||'?'; renderThings(); markChanged(); };
+  name.onchange=()=>renderRules();
+  const col=el('input',{type:'color',value:t.color}); col.style.padding='0 2px'; col.style.width='44px'; col.style.height='30px';
+  col.oninput=()=>{ t.color=col.value; rebuildColors(); renderThings(); markChanged(); };
+  R.append(el('h2',{textContent:'Thing'}), el('div',{className:'row'},[name,col]));
+  const cb=el('input',{type:'checkbox',checked:!!t.speckle}); cb.onchange=()=>{ t.speckle=cb.checked; rebuildColors(); markChanged(); };
+  const lab=el('label',{className:'hint'},[cb,' Speckled look']); lab.style.display='flex'; lab.style.alignItems='center'; lab.style.gap='4px';
+  const dup=el('button',{textContent:'Copy thing'}); dup.onclick=()=>{
+    if(world.things.length>=200){ toast('That is a lot of things already'); return; }
+    const c=addThing(world,(t.name+' copy').slice(0,24),t.color,JSON.parse(JSON.stringify(t.rules)),false); c.speckle=t.speckle; if(t.art) c.art=t.art.slice(); if(t.eachSide) c.eachSide=true; if(t.faces) c.faces=t.faces.map(a=>a?a.slice():null);
+    sel=c.id; ruleThing=c.id; rebuildColors(); renderThings(); renderRules(); markChanged(); toast('Made a copy. Draw it to earn money');
+  };
+  dup.style.marginLeft='auto';
+  R.append(el('div',{className:'row'},[lab,dup]));
+  R.append(artEditor(t));
+  R.append(el('h2',{textContent:'Rules for '+t.name}));
+  if(!t.rules.length) R.append(el('div',{className:'hint',textContent:'No rules yet, so '+t.name+' just sits there. Add one below.'}));
+  t.rules.forEach((r,ix)=>R.append(ruleCard(t,r,ix)));
+  const add=el('button',{textContent:'+ Add rule'}); add.onclick=()=>{ t.rules.push(newRule()); markChanged(); renderRules(); };
+  const quick=sel_([['','+ Quick rules...'],...PRESETS], '', v=>{
+    if(!v) return; t.rules.push(...presetRules(v,t)); markChanged(); renderRules();
+    toast('Added: '+PRESETS.find(p=>p[0]===v)[1]);
+  });
+  R.append(el('div',{className:'row'},[add,quick]));
+  R.append(el('div',{className:'hint',textContent:'Every step, every rule whose When part is true happens. The order of the rules does not matter.'}));
+  const del=el('button'); del.style.marginTop='14px';
+  twoClick(del,'Delete '+t.name, ()=>{ removeThing(world,t.id); if(sel===t.id) sel=0; ruleThing=0; rebuildColors(); renderThings(); renderRules(); markChanged(); toast('Deleted'); });
+  R.append(del);
+}
+let penColor=null;
+function artEditor(t){
+  const wrap=el('div',{className:'rule'});
+  wrap.append(el('div',{className:'row'},[el('b',{textContent:'Picture'}), el('span',{className:'hint',textContent:'Colour in your block. Left click paints, right click goes back to the main colour.'})]));
+  if(artEditor.side==null) artEditor.side=0;
+  let side = t.eachSide ? artEditor.side : 0;
+  // the picture being edited: t.art for front / same-on-all-sides, t.faces[side] for the others
+  const pic=()=> side===0 ? t.art : (t.faces && t.faces[side]);
+  const setPic=a=>{ if(side===0) t.art=a; else { if(!t.faces) t.faces=[null,null,null,null,null,null]; t.faces[side]=a; } };
+  const changed=()=>{ draw(); rebuildColors(); renderThings(); markChanged(); };
+  // mode: same picture on all sides, or draw each side
+  const same=el('button',{textContent:'Same on all sides'}), each=el('button',{textContent:'Draw each side'});
+  const sideRow=el('div',{className:'row'}); sideRow.style.flexWrap='wrap'; sideRow.style.gap='4px';
+  const sideBtns=SIDE_NAMES.map((n,f)=>{ const b=el('button',{textContent:n}); b.onclick=()=>{ side=artEditor.side=f; showMode(); draw(); }; return b; });
+  sideRow.append(...sideBtns);
+  const copyAll=el('button',{textContent:'Copy this side to all sides'});
+  copyAll.onclick=()=>{ const p=pic(); const a=p?p.slice():null; t.art=a?a.slice():null; t.faces=[null,...[1,2,3,4,5].map(()=>a?a.slice():null)]; changed(); toast('Copied to all 6 sides'); };
+  const showMode=()=>{
+    same.classList.toggle('on',!t.eachSide); each.classList.toggle('on',!!t.eachSide);
+    sideRow.style.display=copyAll.style.display=t.eachSide?'':'none';
+    sideBtns.forEach((b,f)=>b.classList.toggle('on',f===side));
+  };
+  same.onclick=()=>{ if(!t.eachSide) return; t.eachSide=false; side=0; showMode(); changed(); };
+  each.onclick=()=>{ if(t.eachSide) return; t.eachSide=true;
+    // first time: start every side as a copy of the picture, so nothing changes until you draw
+    if(!t.faces) t.faces=[null,...[1,2,3,4,5].map(()=>t.art?t.art.slice():null)];
+    side=artEditor.side; showMode(); changed(); };
+  wrap.append(el('div',{className:'row'},[same,each]), sideRow);
+  const c=el('canvas',{id:'artc'}); c.width=AS; c.height=AS; const x=c.getContext('2d');
+  const pen=el('input',{type:'color',value:penColor||t.color,title:'Pen colour'}); pen.style.width='44px'; pen.style.height='30px'; pen.style.padding='0 2px';
+  pen.oninput=()=>penColor=pen.value;
+  const draw=()=>{ const p=pic();
+    for(let k=0;k<AS*AS;k++){ x.fillStyle=(p&&p[k])||t.color; x.fillRect(k%AS,(k/AS)|0,1,1); }
+  };
+  let down=0;
+  const paint=e=>{
+    const r=c.getBoundingClientRect(), px=Math.floor((e.clientX-r.left)/r.width*AS), py=Math.floor((e.clientY-r.top)/r.height*AS);
+    if(px<0||py<0||px>=AS||py>=AS) return;
+    if(!pic()) setPic(new Array(AS*AS).fill(''));
+    const v = down===2 ? '' : (penColor||pen.value), p=pic();
+    if(p[py*AS+px]===v) return;
+    p[py*AS+px]=v; draw(); rebuildColors(); markChanged();
+  };
+  c.addEventListener('contextmenu',e=>e.preventDefault());
+  c.addEventListener('pointerdown',e=>{ if(e.altKey){ const r=c.getBoundingClientRect(); const k=Math.floor((e.clientY-r.top)/r.height*AS)*AS+Math.floor((e.clientX-r.left)/r.width*AS); const p=pic(); pen.value=penColor=(p&&p[k])||t.color; return; } down=e.button===2?2:1; c.setPointerCapture(e.pointerId); paint(e); });
+  c.addEventListener('pointermove',e=>{ if(down) paint(e); });
+  c.addEventListener('pointerup',()=>{ if(down){ down=0; renderThings(); } });
+  const fillAll=el('button',{textContent:'Fill all'}); fillAll.onclick=()=>{ setPic(new Array(AS*AS).fill(penColor||pen.value)); changed(); };
+  const clr=el('button'); twoClick(clr,'Clear picture',()=>{ setPic(null); changed(); });
+  const sideCol=el('div'); sideCol.style.display='flex'; sideCol.style.flexDirection='column'; sideCol.style.gap='6px';
+  sideCol.append(el('span',{className:'hint',textContent:'Pen colour'}), pen, fillAll, clr, el('span',{className:'hint',textContent:'Alt+click picks a colour. Front is the side facing you when you press F.'}));
+  sideCol.style.maxWidth='150px';
+  wrap.append(el('div',{className:'row'},[c,sideCol]), copyAll);
+  showMode(); draw();
+  return wrap;
+}
+function condControls(row, c, isAnd, after){
+  const upd=fn=>v=>{ fn(v); if(after) after(); markChanged(); renderRules(); };
+  row.append(sel_(isAnd ? DIR_NAMES.filter(d=>d[0]!=='always') : DIR_NAMES, c.dir, upd(v=>{
+    const was=c.dir; c.dir=v; c.cmp='least';
+    if(v==='older') c.min=100; else if(v==='ate') c.min='r'; else if(v==='count'){ c.min=100; c.what=world.things[0]?world.things[0].id:ANY; } else if(v==='every') c.min=10; else if(v==='place') c.place='top';
+    else if(NO_TARGET_DIRS[was]) c.min=1;
+  })));
+  if(c.dir==='older'){
+    row.append(sel_([['least','at least'],['exactly','exactly'],['most','at most']], c.cmp||'least', upd(v=>c.cmp=v)));
+    row.append(sel_([5,10,25,50,100,200,300,500,1000,2000].map(n=>[n,n+' steps']), c.min||100, upd(v=>c.min=+v)));
+    return;
+  }
+  if(c.dir==='ate'){
+    row.append(sel_([['least','at least'],['exactly','exactly'],['most','at most']], c.cmp||'least', upd(v=>c.cmp=v)));
+    row.append(sel_([['r','5 to 10 (random)'],...[1,2,3,4,5,6,7,8,9,10,12,15,20].map(n=>[n,String(n)])], c.min||'r', upd(v=>c.min = v==='r' ? 'r' : +v)));
+    row.append(el('span',{className:'w',textContent:'things'}));
+    const me=thingById(world, ruleThing), eats=me ? me.rules.filter(r=>r.act==='eat') : [];
+    const nm=id=>{ const t=thingById(world,id); return t ? t.name : (id===ANY ? 'anything' : 'empty'); };
+    const info = eats.length
+      ? '(it eats: '+eats.map(r=>nm(r.what)+' → leaves '+nm(r.into)).join(', ')+')'
+      : '(it doesn\'t eat anything yet: add a rule with "eat it, leaving")';
+    const hint=el('div',{className:'hint',textContent:info}); hint.style.width='100%'; if(!eats.length) hint.style.color='#ffb46b';
+    row.append(hint);
+    return;
+  }
+  if(c.dir==='count'){
+    row.append(sel_([['least','at least'],['exactly','exactly'],['most','at most']], c.cmp||'least', upd(v=>c.cmp=v)));
+    const inp=el('input',{type:'number',min:0,value:c.min||0}); inp.style.width='70px';
+    inp.onchange=()=>{ c.min=Math.max(0,Math.floor(+inp.value||0)); markChanged(); renderRules(); }; row.append(inp);
+    row.append(sel_([[ANY,'filled blocks'],[EMPTY,'empty blocks'],...thingOptions(false)], c.what, upd(v=>c.what=+v)));
+    return;
+  }
+  if(c.dir==='every'){
+    row.append(sel_([2,5,10,25,50,100,200,500,1000].map(n=>[n,n+' steps']), c.min||10, upd(v=>c.min=+v)));
+    return;
+  }
+  if(c.dir==='place'){
+    row.append(sel_(PLACES, c.place||'top', upd(v=>c.place=v)));
+    row.append(el('span',{className:'w',textContent:'of the box'}));
+    return;
+  }
+  if(c.dir==='always') return;
+  row.append(sel_([['0','is'],['1','is not']], c.not?'1':'0', upd(v=>c.not=v==='1')));
+  row.append(sel_(thingOptions(true), c.what, upd(v=>c.what=+v)));
+  const n=DIRS[c.dir].length;
+  if(n>1){
+    row.append(sel_([['least','at least'],['exactly','exactly'],['most','at most']], c.cmp||'least', upd(v=>c.cmp=v)));
+    const nums=[]; for(let k=1;k<=Math.min(n,8);k++) nums.push(k); for(const k of [10,12,16,20,24,30,40,48]) if(k<=n) nums.push(k);
+    if(!nums.includes(c.min||1)) c.min=nums.filter(k=>k<=(c.min||1)).pop()||1;
+    row.append(sel_(nums.map(k=>[k,String(k)]), c.min||1, upd(v=>c.min=+v)));
+  }
+}
+function ruleCard(t,r,ix){
+  const card=el('div',{className:'rule'+(r.off?' off':'')});
+  const upd=fn=>v=>{ fn(v); markChanged(); renderRules(); };
+  const l1=el('div',{className:'row'});
+  l1.append(el('span',{className:'w',textContent:'When'}));
+  condControls(l1, r, false, ()=>{ if(NO_TARGET_DIRS[r.dir] && NEEDS_TARGET[r.act]){ r.act='become'; r.into=0; } });
+  card.append(l1);
+  if(r.and){
+    const la=el('div',{className:'row'});
+    la.append(el('span',{className:'w',textContent:'and'}));
+    condControls(la, r.and, true);
+    const x=el('button',{textContent:'No "and"'}); x.style.fontSize='12px'; x.style.padding='1px 7px';
+    x.onclick=()=>{ r.and=null; markChanged(); renderRules(); }; la.append(x);
+    card.append(la);
+  }
+  const l2=el('div',{className:'row'});
+  l2.append(el('span',{className:'w',textContent:'then'}));
+  const acts = NO_TARGET_DIRS[r.dir] ? ACT_NAMES.filter(a=>!NEEDS_TARGET[a[0]]) : ACT_NAMES;
+  l2.append(selGroups_(ACT_GROUPS, acts, r.act, upd(v=>{
+    r.act=v;
+    if(USES_THROUGH[v] && r.through===undefined) r.through=ANY;
+    if(USES_THING[v] && !THING_OR_EMPTY[v] && !thingById(world,r.into)) r.into = world.things[0] ? world.things[0].id : 0;
+  })));
+  if(USES_THING[r.act]){
+    const empt = THING_OR_EMPTY[r.act] ? [[0, 'empty']] : [];
+    l2.append(sel_([...empt,...thingOptions(false)], r.into, upd(v=>r.into=+v)));
+    if(r.act==='chase'||r.act==='flee') l2.append(el('span',{className:'w',textContent:'(within 8 blocks)'}));
+  }
+  if(USES_THROUGH[r.act]){
+    l2.append(el('span',{className:'w',textContent:'through'}));
+    l2.append(sel_([[ANY,'anything'],[0,'empty only'],...thingOptions(false)], r.through||0, upd(v=>r.through=+v)));
+  }
+  if(r.act==='jump'||r.act==='seed'){ l2.append(el('span',{className:'w',textContent:'up to'}));
+    l2.append(sel_([1,2,3,5,8,10,15,20,30,50].map(n=>[n,n+' blocks away']), r.size||5, upd(v=>r.size=+v))); }
+  else if(USES_SIZE[r.act]) l2.append(sel_([1,2,3,4,5,6,8].map(n=>[n,'size '+n]), r.size||2, upd(v=>r.size=+v)));
+  if(r.act==='convert'){ const cw=r.not?0:r.what, nm=cw>0&&thingById(world,cw)?thingById(world,cw).name:'';
+    l2.append(el('span',{className:'w',textContent:'(changes only '+(cw===ANY?'other things':nm?nm:cw===EDGE?'nothing':'empty')+' blocks)'})); }
+  if(r.act==='sound'){
+    const mine=(world.mysnd||[]).map(m=>['my:'+m.id, m.name]);
+    l2.append(sel_([...SOUNDS, ...mine, ['new','+ make my own sound...'],['file','+ use a sound file...']], r.snd||'beep', v=>{
+      if(v==='file'){ const m=newMySound(); m.name='sound file '+m.id; r.snd='my:'+m.id; markChanged(); renderRules(); openSoundMaker(m); pickSoundFile(m); return; }
+      if(v==='new'){ const m=newMySound(); r.snd='my:'+m.id; markChanged(); renderRules(); openSoundMaker(m); return; }
+      r.snd=v; markChanged(); renderRules(); }));
+    if((r.snd||'').startsWith('my:')){ const eb=el('button',{textContent:'Edit sound'}); eb.onclick=()=>{ const m=mySound(r.snd); if(m) openSoundMaker(m); }; l2.append(eb); }
+    l2.append(sel_(PITCHES, r.pitch||'mid', upd(v=>r.pitch=v)));
+    const pb=el('button',{textContent:'Hear it'}); pb.onclick=()=>playSound(r.snd||'beep', r.pitch||'mid', 0.5, 1, true); l2.append(pb);
+  }
+  if(r.act==='mate'||r.act==='add'||r.act==='jump'||r.act==='seed'){
+    l2.append(el('span',{className:'w',textContent: r.act==='mate' ? 'baby goes on' : r.act==='jump' ? 'lands on' : 'goes on'}));
+    const ov = r.onto===undefined ? 'first' : String(r.onto);
+    l2.append(sel_([['first','an empty block if there is one, else anything'],['any','anything'],['0','empty blocks only'],...thingOptions(false).map(o=>[String(o[0]),o[1]+' only'])], ov,
+      upd(v=>{ r.onto = v==='first' ? undefined : v==='any' ? 'any' : +v; })));
+  }
+  if(r.act==='push') l2.append(el('span',{className:'w',textContent:'(one block; whatever is behind it swaps places)'}));
+  if(r.act==='fillaround'){ const cw=r.not?0:r.what, nm=cw>0&&thingById(world,cw)?thingById(world,cw).name:'';
+    l2.append(el('span',{className:'w',textContent:'(covers '+(cw===-1?'everything':nm?'empty + '+nm:'empty')+' blocks)'})); }
+  l2.append(el('span',{className:'w',textContent:'chance'}));
+  l2.append(sel_([100,75,50,25,10,5,2,1,0.5,0.1,0.05,0.01].map(c=>[c,c+'%']), r.chance, upd(v=>r.chance=+v)));
+  card.append(l2);
+  const tools=el('div',{className:'tools'});
+  if(!r.and){ const a=el('button',{textContent:'+ and',title:'Add a second thing that must also be true'}); a.onclick=()=>{ r.and={dir:'any4',not:false,what:EMPTY,min:1,cmp:'least'}; markChanged(); renderRules(); }; tools.append(a); }
+  const onb=el('button',{textContent:r.off?'Turn on':'Turn off'}); onb.onclick=()=>{ r.off=!r.off; markChanged(); renderRules(); }; tools.append(onb);
+  const copy=el('button',{textContent:'Copy'}); copy.onclick=()=>{ t.rules.splice(ix+1,0,JSON.parse(JSON.stringify(r))); markChanged(); renderRules(); }; tools.append(copy);
+  const x=el('button',{textContent:'Delete',className:'warn'}); x.onclick=()=>{ t.rules.splice(ix,1); markChanged(); renderRules(); }; tools.append(x);
+  const l3=el('div',{className:'row'}); l3.append(tools); tools.style.marginLeft='auto';
+  card.append(l3);
+  return card;
+}
+
+// ----- saves -----
+// Every save is its own world. The one you are in keeps saving itself.
+const ACTIVE_KEY='gridmaker3d.active.v1';
+let needSave=false;
+function activeId(){ return localStorage.getItem(ACTIVE_KEY)||''; }
+function setActive(id){ if(id) localStorage.setItem(ACTIVE_KEY,id); else localStorage.removeItem(ACTIVE_KEY); saveBtn(); }
+function newId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function loadSaves(){ let l; try{ l=JSON.parse(localStorage.getItem(SAVES_KEY))||[]; }catch(e){ l=[]; } for(const x of l) if(!x.id) x.id=newId(); return l; }
+function storeSaves(list){ try{ localStorage.setItem(SAVES_KEY, JSON.stringify(list)); return true; }catch(e){ toast('Could not save: storage is full'); return false; } }
+function activeSave(){ const id=activeId(); return id ? loadSaves().find(x=>x.id===id) : null; }
+function saveBtn(){ const a=activeSave(); $('#savesb').textContent = a ? 'Saves: '+a.name : 'Saves'; }
+function autosave(){ if(!needSave) return;
+  try{ const data=serialize(world); localStorage.setItem(AUTO_KEY, data);
+    const id=activeId(); if(id){ const l=loadSaves(), x=l.find(x=>x.id===id); if(x){ x.data=data; x.date=new Date().toLocaleString(); storeSaves(l); } }
+    needSave=false; }catch(e){} }
+setInterval(autosave, 3000);
+window.addEventListener('beforeunload', ()=>{ needSave=true; autosave(); });
+// keep the world on screen safe before switching away from it
+function keepCurrent(){ needSave=true; autosave(); const l=loadSaves(); if(activeId() && l.some(x=>x.id===activeId())) return;
+  l.unshift({id:newId(), name:'Unsaved world', date:new Date().toLocaleString(), data:serialize(world)}); storeSaves(l); }
+// thumbnail = the box seen from straight above (the first block from the top in each column)
+function thumb(data){
+  const w=deserialize(data), c=el('canvas'); c.width=w.W; c.height=w.D; const x=c.getContext('2d'), im=x.createImageData(w.W,w.D);
+  const cols=[]; for(const t of w.things) cols[t.id]=hexRgb(t.color);
+  for(let z=0;z<w.D;z++) for(let xx=0;xx<w.W;xx++){ let k=[18,19,24];
+    for(let y=0;y<w.H;y++){ const v=w.g[(z*w.H+y)*w.W+xx]; if(v && cols[v]){ const s=1-0.5*y/w.H; k=cols[v].map(q=>q*s); break; } }
+    im.data.set([k[0],k[1],k[2],255],(z*w.W+xx)*4); }
+  x.putImageData(im,0,0); return c;
+}
+function setWorld(w){ world=w; rebuildColors(); sel=0; ruleThing=world.things[0]?world.things[0].id:0; undoStack=[]; fitCanvas(); resetView(); renderThings(); renderRules(); markChanged(); }
+
+function openSaves(){
+  const P=$('#panel'); P.innerHTML='';
+  const head=el('div',{className:'row'},[el('b',{textContent:'Saves'})]); const close=el('button',{textContent:'Close'}); close.style.marginLeft='auto'; close.onclick=()=>$('#overlay').classList.remove('show'); head.append(close);
+  P.append(head);
+  const cur=activeSave();
+  P.append(el('div',{className:'hint',textContent: cur ? 'You are playing "'+cur.name+'". It saves by itself every few seconds.' : 'This box is not in a save yet.'}));
+  const name=el('input',{type:'text',placeholder:'Name',maxLength:30}); name.style.flex='1';
+  const sv=el('button',{textContent:'Save as new',className:'on'});
+  sv.title='Copy this box into a new save and keep playing in that one';
+  sv.onclick=()=>{ const list=loadSaves(); const id=newId(); list.unshift({id, name:name.value.trim()||('Save '+(list.length+1)), date:new Date().toLocaleString(), data:serialize(world)}); if(storeSaves(list)){ setActive(id); toast('Saved'); openSaves(); } };
+  const nw=el('button',{textContent:'New empty world'});
+  nw.title='Start a new empty world in its own save. The one you have now stays saved.';
+  nw.onclick=()=>{ keepCurrent(); const w=makeWorld(world.W,world.H,world.D), list=loadSaves(), id=newId();
+    list.unshift({id, name:name.value.trim()||('World '+(list.length+1)), date:new Date().toLocaleString(), data:serialize(w)});
+    if(storeSaves(list)){ setActive(id); setWorld(w); $('#overlay').classList.remove('show'); toast('New world'); } };
+  name.onkeydown=e=>{ if(e.key==='Enter') sv.click(); };
+  P.append(el('div',{className:'row'},[name,sv,nw]));
+  const list=loadSaves(); storeSaves(list);
+  if(!list.length) P.append(el('div',{className:'hint',textContent:'No saves yet.'}));
+  list.forEach((s,i)=>{
+    const here = s.id===activeId();
+    const row=el('div',{className:'save'}); try{ row.append(thumb(s.data)); }catch(e){}
+    row.append(el('span',{innerHTML:'<b></b><br><small style="color:var(--dim)"></small>'}));
+    row.querySelector('b').textContent=s.name+(here?'  (playing)':''); row.querySelector('small').textContent=s.date;
+    const ld=el('button',{textContent: here ? 'Playing' : 'Play this'}); ld.disabled=here;
+    ld.onclick=()=>{ keepCurrent(); const x=loadSaves().find(x=>x.id===s.id); setWorld(deserialize(x.data)); setActive(s.id); needSave=false; $('#overlay').classList.remove('show'); toast('Playing '+s.name); };
+    const rn=el('button',{textContent:'Rename'}); rn.onclick=()=>{ const v=name.value.trim(); if(!v){ toast('Type the new name in the Name box first'); name.focus(); return; } const l=loadSaves(); l.find(x=>x.id===s.id).name=v; storeSaves(l); saveBtn(); openSaves(); };
+    const dl=el('button'); twoClick(dl,'Delete',()=>{ const l=loadSaves(); l.splice(l.findIndex(x=>x.id===s.id),1); storeSaves(l); if(here) setActive(''); openSaves(); });
+    row.append(ld,rn,dl); P.append(row);
+  });
+  $('#overlay').classList.add('show');
+}
+$('#savesb').onclick=openSaves;
+$('#overlay').addEventListener('pointerdown', e=>{ if(e.target.id==='overlay') $('#overlay').classList.remove('show'); });
+
+// ----- sounds made by rules -----
+let actx=null, soundOn = localStorage.getItem('gridmaker.sound')!=='off', lastSnd={};
+function sndBtn(){ $('#sndb').textContent='Sound: '+(soundOn?'on':'off'); $('#sndb').classList.toggle('on',soundOn); }
+$('#sndb').onclick=()=>{ soundOn=!soundOn; localStorage.setItem('gridmaker.sound', soundOn?'on':'off'); sndBtn(); };
+sndBtn();
+function noiseBuf(){ if(noiseBuf.b) return noiseBuf.b; const b=actx.createBuffer(1, actx.sampleRate, actx.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; return noiseBuf.b=b; }
+function playSound(kind, pitch, pan, count, force){
+  if(!soundOn && !force) return;
+  if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; } }
+  if(actx.state==='suspended') actx.resume();
+  const t0=actx.currentTime, p = pitch==='low' ? 0.5 : pitch==='high' ? 2 : 1;
+  const out=actx.createGain(); out.gain.value = Math.min(0.5, 0.18*(1+Math.log2(count||1)*0.5));
+  let node=out; if(actx.createStereoPanner){ const sp=actx.createStereoPanner(); sp.pan.value=Math.max(-1,Math.min(1,pan*2-1)); out.connect(sp); node=sp; }
+  node.connect(actx.destination);
+  const env=(g,a,d)=>{ g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(1,t0+a); g.gain.exponentialRampToValueAtTime(0.0001,t0+a+d); };
+  const osc=(type,f1,f2,a,d)=>{ const o=actx.createOscillator(), g=actx.createGain(); o.type=type; o.frequency.setValueAtTime(f1*p,t0); if(f2) o.frequency.exponentialRampToValueAtTime(f2*p,t0+a+d); env(g,a,d); o.connect(g); g.connect(out); o.start(t0); o.stop(t0+a+d+0.05); return o; };
+  const noise=(type,f,q,a,d)=>{ const n=actx.createBufferSource(); n.buffer=noiseBuf(); const fl=actx.createBiquadFilter(); fl.type=type; fl.frequency.value=f*p; fl.Q.value=q; const g=actx.createGain(); env(g,a,d); n.connect(fl); fl.connect(g); g.connect(out); n.start(t0); n.stop(t0+a+d+0.05); };
+  if(kind.startsWith('my:')){ const m=mySound(kind); if(m){ if(m.file) playFile(m, p, out, t0); else playMine(m, p, out, t0); } return; }
+  switch(kind){
+    case 'beep': osc('square',600,0,0.005,0.1); break;
+    case 'ding': osc('sine',880,0,0.005,0.6); osc('sine',1760,0,0.005,0.3); break;
+    case 'pop': osc('sine',500,80,0.003,0.08); break;
+    case 'boom': osc('sine',90,35,0.005,0.6); noise('lowpass',400,1,0.005,0.5); break;
+    case 'splash': noise('bandpass',1400,0.8,0.01,0.35); break;
+    case 'crunch': noise('highpass',2500,1,0.002,0.06); noise('bandpass',900,2,0.03,0.08); break;
+    case 'buzz': osc('sawtooth',120,0,0.01,0.25); break;
+    case 'chirp': osc('sine',1500,3200,0.005,0.08); break;
+    case 'moo': { const o=osc('sawtooth',150,105,0.08,0.7); break; }
+    case 'drum': osc('sine',160,50,0.002,0.18); noise('highpass',3000,1,0.001,0.03); break;
+    case 'whistle': osc('sine',1200,1900,0.03,0.3); break;
+    case 'zap': osc('square',1800,120,0.002,0.15); break;
+  }
+}
+function mySound(key){ const id=+String(key).slice(3); return (world.mysnd||[]).find(m=>m.id===id); }
+function newMySound(){
+  if(!world.mysnd) world.mysnd=[];
+  const id=world.mysnd.reduce((a,m)=>Math.max(a,m.id),0)+1;
+  const m={id, name:'my sound '+id, wave:'square', len:0.3, noise:0, pitch:Array.from({length:16},(_,k)=>0.55-k*0.015), vol:Array.from({length:16},(_,k)=>1-k/16)};
+  world.mysnd.push(m); return m;
+}
+const fileBufs = new Map(); // data URL -> AudioBuffer (or 'loading')
+function playFile(m, p, out, t0){
+  const b=fileBufs.get(m.file);
+  if(b && b!=='loading' && b!=='bad'){ const src=actx.createBufferSource(); src.buffer=b; src.playbackRate.value=p; const g=actx.createGain(); g.gain.value=2.5*(m.fvol==null?1:m.fvol); src.connect(g); g.connect(out); src.start(t0); return; }
+  if(b) return;
+  fileBufs.set(m.file,'loading');
+  fetch(m.file).then(r=>r.arrayBuffer()).then(a=>actx.decodeAudioData(a)).then(buf=>{ fileBufs.set(m.file,buf); }).catch(()=>{ fileBufs.set(m.file,'bad'); toast('That sound file could not be played'); });
+}
+function pickSoundFile(m){
+  const inp=el('input',{type:'file',accept:'audio/*,.mp3,.wav,.ogg,.m4a'});
+  inp.onchange=()=>{ const file=inp.files[0]; if(file) loadSoundFile(m, file); };
+  inp.click();
+}
+function loadSoundFile(m, file){
+  if(file.size > 400*1024){ toast('That file is too big (keep sounds under 400 KB, a few seconds long)'); return; }
+  const rd=new FileReader();
+  rd.onload=()=>{ m.file=rd.result; m.fname=file.name; if(/^(my sound|sound file) \d+$/.test(m.name)) m.name=file.name.replace(/\.(wav|mp3|ogg|m4a)/gi,'').slice(0,24)||m.name;
+    markChanged(); if($('#overlay').classList.contains('show')) openSoundMaker(m); renderRules(); playSound('my:'+m.id,'mid',0.5,1,true); };
+  rd.readAsDataURL(file);
+}
+function playMine(m, p, out, t0){
+  const L=Math.max(0.03, m.len||0.3), N=16, hz=v=>60*Math.pow(2, v*5.3)*p;
+  const g=actx.createGain(); g.gain.setValueAtTime(0.0001,t0);
+  for(let k=0;k<N;k++) g.gain.linearRampToValueAtTime(Math.max(0.0001,m.vol[k]), t0+0.004+L*k/(N-1));
+  g.gain.linearRampToValueAtTime(0.0001, t0+L+0.03); g.connect(out);
+  const tone=1-(m.noise||0);
+  if(m.wave!=='noise' && tone>0){
+    const o=actx.createOscillator(), og=actx.createGain(); o.type=m.wave==='saw'?'sawtooth':m.wave; og.gain.value=tone;
+    o.frequency.setValueAtTime(hz(m.pitch[0]),t0); for(let k=1;k<N;k++) o.frequency.linearRampToValueAtTime(hz(m.pitch[k]), t0+L*k/(N-1));
+    o.connect(og); og.connect(g); o.start(t0); o.stop(t0+L+0.05);
+  }
+  const nz = m.wave==='noise' ? 1 : (m.noise||0);
+  if(nz>0){
+    const n=actx.createBufferSource(); n.buffer=noiseBuf(); n.loop=true; const fl=actx.createBiquadFilter(); fl.type='bandpass'; fl.Q.value=0.7;
+    fl.frequency.setValueAtTime(hz(m.pitch[0])*2,t0); for(let k=1;k<N;k++) fl.frequency.linearRampToValueAtTime(hz(m.pitch[k])*2, t0+L*k/(N-1));
+    const ng=actx.createGain(); ng.gain.value=nz*1.5; n.connect(fl); fl.connect(ng); ng.connect(g); n.start(t0); n.stop(t0+L+0.05);
+  }
+}
+function curveBox(arr, label, color){
+  const c=el('canvas'); c.width=400; c.height=110; c.style.width='100%'; c.style.height='110px'; c.style.background='#0b0f18'; c.style.borderRadius='6px'; c.style.cursor='crosshair'; c.style.touchAction='none';
+  const draw=()=>{ const x=c.getContext('2d'); x.clearRect(0,0,400,110); x.strokeStyle='#ffffff14'; for(let k=0;k<16;k++){ x.beginPath(); x.moveTo(k*400/15,0); x.lineTo(k*400/15,110); x.stroke(); }
+    x.strokeStyle=color; x.lineWidth=3; x.beginPath(); arr.forEach((v,k)=>{ const px=k*400/15, py=104-v*98; k?x.lineTo(px,py):x.moveTo(px,py); }); x.stroke();
+    x.fillStyle=color; arr.forEach((v,k)=>{ x.beginPath(); x.arc(k*400/15,104-v*98,4,0,7); x.fill(); }); };
+  let down=false, lastK=-1, lastV=0;
+  const at=e=>{ const b=c.getBoundingClientRect(); const k=Math.max(0,Math.min(15,Math.round((e.clientX-b.left)/b.width*15))); const v=Math.max(0,Math.min(1,(104-(e.clientY-b.top)/b.height*110)/98));
+    if(lastK>=0 && Math.abs(k-lastK)>1){ const sg=Math.sign(k-lastK); for(let q=lastK+sg;q!==k;q+=sg) arr[q]=lastV+(v-lastV)*(q-lastK)/(k-lastK); }
+    arr[k]=v; lastK=k; lastV=v; draw(); };
+  c.onpointerdown=e=>{ down=true; lastK=-1; c.setPointerCapture(e.pointerId); at(e); };
+  c.onpointermove=e=>{ if(down) at(e); };
+  c.onpointerup=()=>{ down=false; markChanged(); };
+  draw();
+  return el('div',{},[el('div',{className:'hint',textContent:label}), c]);
+}
+function openSoundMaker(m){
+  const P=$('#panel'); P.innerHTML='';
+  const close=el('button',{textContent:'Done',className:'on'}); close.style.marginLeft='auto';
+  close.onclick=()=>{ $('#overlay').classList.remove('show'); markChanged(); renderRules(); };
+  P.append(el('div',{className:'row'},[el('b',{textContent:'Sound maker'}), close]));
+  const name=el('input',{type:'text',value:m.name,maxLength:24}); name.style.flex='1'; name.oninput=()=>{ m.name=name.value||'my sound'; markChanged(); };
+  P.append(el('div',{className:'row'},[el('span',{className:'w',textContent:'Name'}), name]));
+  const wave=sel_([['sine','smooth (sine)'],['triangle','soft (triangle)'],['square','buzzy (square)'],['saw','sharp (saw)'],['noise','hiss (noise)']], m.wave, v=>{ m.wave=v; markChanged(); });
+  const fb=el('button',{textContent: m.file ? 'Use a different file' : 'Use a sound file...'}); fb.onclick=()=>pickSoundFile(m);
+  const frow=el('div',{className:'row'},[el('span',{className:'w',textContent: m.file ? 'File: '+(m.fname||'sound') : 'Or use your own file (mp3, wav):'}), fb]);
+  if(m.file){ const nf=el('button',{textContent:'Stop using the file'}); nf.onclick=()=>{ m.file=null; m.fname=null; markChanged(); openSoundMaker(m); }; frow.append(nf); }
+  P.append(frow);
+  P.ondragover=e=>e.preventDefault(); P.ondrop=e=>{ e.preventDefault(); const file=e.dataTransfer.files[0]; if(file) loadSoundFile(m, file); };
+  if(m.file){
+    const vS=el('input',{type:'range',min:0,max:200,value:Math.round((m.fvol==null?1:m.fvol)*100)}); vS.style.flex='1';
+    vS.oninput=()=>{ m.fvol=+vS.value/100; markChanged(); };
+    P.append(el('div',{className:'row'},[el('span',{className:'w',textContent:'Volume'}), vS]));
+    const hear=el('button',{textContent:'Hear it',className:'on'}); hear.onclick=()=>playSound('my:'+m.id,'mid',0.5,1,true);
+    const del=el('button',{className:'warn'}); twoClick(del,'Delete sound',()=>{
+      world.mysnd=world.mysnd.filter(x=>x!==m);
+      for(const t of world.things) for(const r of t.rules) if(r.snd==='my:'+m.id) r.snd='beep';
+      $('#overlay').classList.remove('show'); markChanged(); renderRules(); toast('Sound deleted (rules using it now beep)'); });
+    P.append(el('div',{className:'row'},[hear, del]));
+    P.append(el('div',{className:'hint',textContent:'You can also drag a sound file onto this box. Low / high on the rule card plays it slower and lower, or faster and higher.'}));
+    $('#overlay').classList.add('show');
+    return;
+  }
+  P.append(el('div',{className:'row'},[el('span',{className:'w',textContent:'Sound type'}), wave]));
+  P.append(curveBox(m.pitch, 'Pitch: draw how it goes over time (high at the top)', '#6bd0ff'));
+  P.append(curveBox(m.vol, 'Loudness: draw how loud it is over time', '#ffd862'));
+  const lenS=el('input',{type:'range',min:3,max:300,value:Math.round(m.len*100)}); lenS.style.flex='1';
+  const lenT=el('span',{className:'w',textContent:m.len.toFixed(2)+' s'});
+  lenS.oninput=()=>{ m.len=+lenS.value/100; lenT.textContent=m.len.toFixed(2)+' s'; markChanged(); };
+  P.append(el('div',{className:'row'},[el('span',{className:'w',textContent:'Length'}), lenS, lenT]));
+  const nzS=el('input',{type:'range',min:0,max:100,value:Math.round((m.noise||0)*100)}); nzS.style.flex='1';
+  nzS.oninput=()=>{ m.noise=+nzS.value/100; markChanged(); };
+  P.append(el('div',{className:'row'},[el('span',{className:'w',textContent:'Rough'}), nzS]));
+  const hear=el('button',{textContent:'Hear it',className:'on'}); hear.onclick=()=>playSound('my:'+m.id,'mid',0.5,1,true);
+  const rnd=el('button',{textContent:'Random'}); rnd.onclick=()=>{
+    const r=Math.random, a=r(), b=r(); m.wave=['sine','triangle','square','saw','noise'][(r()*5)|0]; m.len=+(0.05+r()*0.8).toFixed(2); m.noise=r()<0.6?0:+(r()*0.6).toFixed(2);
+    const wob=r()<0.3 ? r()*0.15 : 0, sh=(r()*3)|0;
+    for(let k=0;k<16;k++){ const q=k/15; m.pitch[k]=Math.max(0,Math.min(1, a+(b-a)*q + wob*Math.sin(q*12))); m.vol[k]= sh===0 ? 1-q : sh===1 ? Math.sin(q*Math.PI) : (q<0.1?1:Math.max(0,1-q*q)); }
+    markChanged(); openSoundMaker(m); playSound('my:'+m.id,'mid',0.5,1,true); };
+  const del=el('button',{className:'warn'}); twoClick(del,'Delete sound',()=>{
+    world.mysnd=world.mysnd.filter(x=>x!==m);
+    for(const t of world.things) for(const r of t.rules) if(r.snd==='my:'+m.id) r.snd='beep';
+    $('#overlay').classList.remove('show'); markChanged(); renderRules(); toast('Sound deleted (rules using it now beep)'); });
+  P.append(el('div',{className:'row'},[hear, rnd, del]));
+  P.append(el('div',{className:'hint',textContent:'Pick low / middle / high on the rule card to play this sound lower or higher.'}));
+  $('#overlay').classList.add('show');
+}
+function playWorldSounds(){
+  const a=world.sounds; if(!a || !a.length) return; world.sounds=[];
+  if(!soundOn) return;
+  const groups={}; for(let k=0;k<a.length;k+=2){ const g=groups[a[k]]||(groups[a[k]]={n:0,x:0}); g.n++; g.x+=a[k+1]; }
+  const now=performance.now(); let played=0;
+  for(const key in groups){
+    if(played>=6) break; if(now-(lastSnd[key]||0) < 90) continue; // don't let one sound machine-gun
+    lastSnd[key]=now; const g=groups[key], [kind,pitch]=key.split('|'); playSound(kind, pitch, g.x/g.n, g.n); played++;
+  }
+}
+// ----- main loop -----
+let acc=0, lastT=performance.now();
+function frame(now){
+  const dt=Math.min(100, now-lastT); lastT=now;
+  if(playing){
+    acc += dt * (+$('#speed').value) / 1000;
+    let n=0; while(acc>=1 && n<4){ step(world); acc-=1; n++; if(world.paused){ ruleStop(); break; } }
+    if(n){ dirty=true; needSave=true; playWorldSounds(); }
+    if(acc>4) acc=0;
+  }
+  if(dirty){ render(); dirty=false; }
+  requestAnimationFrame(frame);
+}
+
+// ----- TEST screen (shows every run while this build is being tested) -----
+$('#teststart').onclick=()=>{ $('#testscreen').style.display='none'; fitCanvas(); };
+
+// ----- start -----
+(function start(){
+  let w=null;
+  try{ const s=localStorage.getItem(AUTO_KEY); if(s) w=deserialize(s); }catch(e){ w=null; }
+  setWorld(w || makeWorld(32,24,32));
+  if(!w) toast('Your box is empty. Click + New thing to start filling it up!');
+  requestAnimationFrame(frame);
+  showMoney(); syncBank();
+})();
+
+</script>
+</body>
+</html>

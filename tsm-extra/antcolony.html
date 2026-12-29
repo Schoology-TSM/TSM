@@ -1,0 +1,321 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ant Colony</title>
+<style>
+html,body{margin:0;height:100%;background:#120e0a;overflow:hidden;font-family:system-ui,"Segoe UI",sans-serif;color:#eee;user-select:none}
+#c{position:absolute;cursor:crosshair}
+.panel{position:absolute;background:#000b;border-radius:9px;padding:7px 10px;font-size:13px}
+#stats{left:10px;top:8px;line-height:1.55;min-width:230px}
+#stats .hint{color:#999;font-size:11px}
+#graph{display:block;margin-top:5px;background:#0006;border-radius:5px}
+#bar{left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:4px;padding:5px}
+#top{right:10px;top:8px;display:flex;gap:4px;padding:5px;background:none}
+.t{background:#1d2433;border:2px solid #333d52;color:#ddd;border-radius:7px;padding:5px 10px;font-size:13px;cursor:pointer;font-family:inherit}
+.t:hover{background:#2a3347}.t.on{border-color:#ffd35a;background:#3a3420;color:#fff}
+#settings{right:10px;top:52px;display:none;width:230px}
+#settings label{display:block;margin:6px 0 2px}#settings input{width:100%}
+.srow{display:flex;gap:6px;align-items:center;margin:6px 0}.slot canvas{border-radius:4px;flex:none}.nm{flex:1;background:#111;border:1px solid #445;color:#eee;border-radius:6px;padding:5px 8px;font:inherit}.hint{color:#999;font-size:12px}.t:disabled{opacity:.5;cursor:default}
+#log{position:absolute;left:10px;bottom:62px;font-size:13px;pointer-events:none}
+#log div{background:#000a;padding:3px 8px;border-radius:5px;margin-top:3px;transition:opacity 1s}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="panel" id="stats"><div id="st"></div><canvas id="graph" width="230" height="80"></canvas></div>
+<div class="panel" id="top"><button class="t" id="trails">Trails: on</button><button class="t" id="speed">Speed 1x</button><button class="t" id="pause">Pause</button><button class="t" id="maze">New maze</button><button class="t" id="clear">Open field</button><button class="t" id="set">Settings</button><button class="t" id="savesb">Saves</button></div>
+<div class="panel" id="saves" style="right:10px;top:52px;display:none;width:420px;max-height:70vh;overflow:auto"></div>
+<div class="panel" id="settings">
+<label>Explorers: <b id="exV">10</b>%</label><input type="range" id="ex" min="0" max="50" value="10">
+<label>Trail fading: <b id="faV">normal</b></label><input type="range" id="fa" min="1" max="5" value="3">
+<label>Ant energy: <b id="enV">150</b> s</label><input type="range" id="en" min="30" max="300" step="10" value="150">
+</div>
+<div class="panel" id="insp" style="right:10px;bottom:62px;display:none;line-height:1.6;min-width:200px"></div>
+<div id="log"></div>
+<div class="panel" id="bar"></div>
+<script>
+'use strict';
+const W=320,H=170,N=W*H,MAX=8000,SAVE_KEY='antcolony-v1',SPAWN_COST=5,K=0.12;
+const COLS=['#ff6a3d','#3da5ff','#ffd23d','#c86bff','#3dffb0','#ff5fa8','#a0ff3d','#e8e8e8'];
+const NAMES=['Alice','Shannon','Clara','Dora','Eve','Fiona','Grace','Hana','Ivy','Julia','Kim','Lucy','Mia','Nora','Olive','Pia','Quinn','Rosa','Sara','Tess','Uma','Vera','Wendy','Yara','Zoe','Bella'];
+const rnd=Math.random,TAU=Math.PI*2;
+const set={explorers:.10,fade:.985,energy:150};
+const FADES=[.997,.993,.985,.97,.94],FADE_NAMES=['very slow','slow','normal','fast','very fast'];
+
+// world grids
+const wall=new Uint8Array(N),food=new Uint16Array(N);
+const pH=new Float32Array(N),pF=new Float32Array(N),oH=new Int8Array(N),oF=new Int8Array(N);
+// ants: "magic container" - packed arrays, O(1) swap-remove
+const ax=new Float32Array(MAX),ay=new Float32Array(MAX),aa=new Float32Array(MAX),aen=new Float32Array(MAX),asrc=new Float32Array(MAX),
+  asx=new Float32Array(MAX),asy=new Float32Array(MAX),astk=new Float32Array(MAX),ast=new Uint8Array(MAX),acol=new Uint8Array(MAX),aex=new Uint8Array(MAX),aid=new Int32Array(MAX),adist=new Float32Array(MAX),afood=new Uint16Array(MAX),alv=new Float32Array(MAX);
+// ant-to-ant collision: bucket ants by grid cell, push overlapping pairs apart
+const gHead=new Int32Array(N),gNext=new Int32Array(MAX),gFree=new Uint8Array(MAX),RAD=.7,RAD2=RAD*RAD;
+function nudge(i,x,y){const q=cell(x,y);if(q>=0&&!wall[q]){ax[i]=x;ay[i]=y}}
+function collide(){gHead.fill(-1);
+  for(let i=0;i<n;i++){const C=colonies[acol[i]],dx=C.x-ax[i],dy=C.y-ay[i];gFree[i]=dx*dx+dy*dy<16?1:0;// ants inside their own nest pass through
+    const j=cell(ax[i],ay[i]);if(j>=0&&!gFree[i]){gNext[i]=gHead[j];gHead[j]=i}}
+  for(let i=0;i<n;i++){if(gFree[i])continue;const cx=Math.floor(ax[i]),cy=Math.floor(ay[i]);
+    for(let yy=cy-1;yy<=cy+1;yy++)for(let xx=cx-1;xx<=cx+1;xx++){if(xx<0||yy<0||xx>=W||yy>=H)continue;
+      for(let k=gHead[yy*W+xx];k>=0;k=gNext[k]){if(k<=i)continue;
+        let dx=ax[k]-ax[i],dy=ay[k]-ay[i],d2=dx*dx+dy*dy;if(d2>=RAD2)continue;
+        if(d2<1e-6){const r=rnd()*TAU;dx=Math.cos(r)*.01;dy=Math.sin(r)*.01;d2=1e-4}
+        const d=Math.sqrt(d2),p=(RAD-d)*.5/d;
+        nudge(i,ax[i]-dx*p,ay[i]-dy*p);nudge(k,ax[k]+dx*p,ay[k]+dy*p)}}}}
+let n=0,nextId=1,colonies=[],simT=0,frameNo=0,fadeT=0,rateT=0,tracked=0,totalDist=0,firstFood=-1,cleared=-1,foodEver=0;
+
+function cell(x,y){x=Math.floor(x);y=Math.floor(y);return x<0||y<0||x>=W||y>=H?-1:y*W+x}
+function rgb(hex){const v=parseInt(hex.slice(1),16);return[v>>16,(v>>8)&255,v&255]}
+
+function resetWorld(){wall.fill(0);food.fill(0);pH.fill(0);pF.fill(0);oH.fill(-1);oF.fill(-1);n=0;colonies=[];simT=0;tracked=0;totalDist=0;firstFood=-1;cleared=-1;foodEver=0}
+function addColony(x,y,ants){
+  const c=colonies.length;if(c>=127)return;
+  const col=COLS[c%COLS.length];
+  colonies.push({x,y,col,rgb:rgb(col),pool:0,collected:0,rate:0,hist:[],alive:true});
+  for(let yy=-5;yy<=5;yy++)for(let xx=-5;xx<=5;xx++){const j=cell(x+xx,y+yy);if(j>=0&&xx*xx+yy*yy<=25){wall[j]=0;food[j]=0}}
+  for(let k=0;k<ants;k++)spawnAnt(c);
+  if(c>0)addLog(`Colony ${c+1} founded`,col);
+}
+function spawnAnt(c){if(n>=MAX)return;const C=colonies[c],i=n++;
+  ax[i]=C.x+(rnd()-.5)*3;ay[i]=C.y+(rnd()-.5)*3;aa[i]=rnd()*TAU;ast[i]=0;acol[i]=c;aen[i]=set.energy*(.6+.4*rnd());
+  aex[i]=rnd()<set.explorers?1:0;asrc[i]=0;asx[i]=ax[i];asy[i]=ay[i];astk[i]=rnd()*2;aid[i]=nextId++;adist[i]=0;afood[i]=0;alv[i]=aa[i]}
+function killAnt(i){n--;if(i===n)return;
+  ax[i]=ax[n];ay[i]=ay[n];aa[i]=aa[n];aen[i]=aen[n];asrc[i]=asrc[n];asx[i]=asx[n];asy[i]=asy[n];astk[i]=astk[n];ast[i]=ast[n];acol[i]=acol[n];aex[i]=aex[n];aid[i]=aid[n];adist[i]=adist[n];afood[i]=afood[n];alv[i]=alv[n]}
+function foodBlob(x,y,r,amt){for(let yy=-r;yy<=r;yy++)for(let xx=-r;xx<=r;xx++){const j=cell(x+xx,y+yy);if(j>=0&&xx*xx+yy*yy<=r*r&&!wall[j])food[j]=amt}}
+
+function openField(){resetWorld();
+  for(let x=0;x<W;x++){wall[x]=1;wall[(H-1)*W+x]=1}for(let y=0;y<H;y++){wall[y*W]=1;wall[y*W+W-1]=1}
+  addColony(60,85,1200);foodBlob(250,40,7,30);foodBlob(255,128,7,30);foodBlob(160,150,5,30)}
+function makeMaze(){resetWorld();
+  const CS=32,MW=Math.floor(W/CS),MH=Math.floor(H/CS),vis=new Uint8Array(MW*MH);
+  wall.fill(1);
+  const carve=(x0,y0,x1,y1)=>{for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const j=cell(x,y);if(j>=0)wall[j]=0}};
+  const stack=[[0,0]];vis[0]=1;const dep=new Int32Array(MW*MH);carve(2,2,CS,CS);
+  while(stack.length){const[cx,cy]=stack[stack.length-1];
+    const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[cx+dx,cy+dy]).filter(([x,y])=>x>=0&&y>=0&&x<MW&&y<MH&&!vis[y*MW+x]);
+    if(!nb.length){stack.pop();continue}
+    const[nx,ny]=nb[rnd()*nb.length|0];vis[ny*MW+nx]=1;dep[ny*MW+nx]=stack.length;
+    carve(nx*CS+2,ny*CS+2,nx*CS+CS,ny*CS+CS);
+    carve(Math.min(cx,nx)*CS+2,Math.min(cy,ny)*CS+2,Math.max(cx,nx)*CS+CS,Math.max(cy,ny)*CS+CS);
+    stack.push([nx,ny])}
+  let fc=0;for(let k=0;k<MW*MH;k++)if(dep[k]<=16&&dep[k]>dep[fc])fc=k;
+  addColony(17,17,1500);foodBlob((fc%MW)*CS+17,Math.floor(fc/MW)*CS+17,6,60);
+  addLog('New maze: find the food!','#ccc')}
+
+// ---------- simulation ----------
+function deposit(P,O,j,c,s){if(O[j]!==c){if(O[j]<0||P[j]<.01){O[j]=c;P[j]=s}else P[j]-=s*.15+.01}else if(s>P[j])P[j]=s}
+function degrade(P,O,x,y,c){for(let yy=-3;yy<=3;yy++)for(let xx=-3;xx<=3;xx++){const j=cell(x+xx,y+yy);if(j>=0&&O[j]===c)P[j]*=.2}}
+function clearLine(x0,y0,x1,y1){const d=Math.hypot(x1-x0,y1-y0),st=Math.ceil(d);for(let k=1;k<st;k++){const j=cell(x0+(x1-x0)*k/st,y0+(y1-y0)*k/st);if(j<0||wall[j])return false}return true}
+
+function step(dt){
+  simT+=dt;frameNo++;
+  fadeT+=dt;if(fadeT>=.25){fadeT=0;const f=set.fade;for(let j=0;j<N;j++){pH[j]*=f;pF[j]*=f}}
+  const sp=9*dt;
+  for(let i=0;i<n;i++){
+    const c=acol[i],C=colonies[c];
+    aen[i]-=dt;if(aen[i]<=0){killAnt(i);i--;continue}
+    asrc[i]+=dt;
+    let j=cell(ax[i],ay[i]);
+    const ret=ast[i],home=ret||aen[i]<set.energy*.35;
+    if(j>=0&&!wall[j]){const s=Math.exp(-asrc[i]*K);if(ret)deposit(pF,oF,j,c,s);else deposit(pH,oH,j,c,s)}
+    // sense (staggered: every 3rd step per ant)
+    if((i+frameNo)%3===0){
+      const P=home?pH:pF,O=home?oH:oF,ex=aex[i],ns=ex?4:14,cone=ex?2.2:1.5;
+      let best=.002,ba=null;
+      if(home){const dx=C.x-ax[i],dy=C.y-ay[i];if(dx*dx+dy*dy<196&&clearLine(ax[i],ay[i],C.x,C.y)){ba=Math.atan2(dy,dx);best=9}}
+      if(best<9)for(let k=0;k<ns;k++){const a=aa[i]+(rnd()-.5)*cone,d=1.5+rnd()*7,q=cell(ax[i]+Math.cos(a)*d,ay[i]+Math.sin(a)*d);
+        if(q<0||wall[q])continue;
+        alv[i]=a;
+        if(!home&&food[q]>0){ba=a;best=9;break}
+        if(O[q]===c&&P[q]>best){best=P[q];ba=a}}
+      if(ba!==null&&!(ex&&best<9&&rnd()<.35)){let d=ba-aa[i];d=Math.atan2(Math.sin(d),Math.cos(d));aa[i]+=d*.5}
+      else{let d=alv[i]-aa[i];d=Math.atan2(Math.sin(d),Math.cos(d));aa[i]+=d*.15+(rnd()-.5)*.15}}
+    aa[i]+=(rnd()-.5)*.05;
+    // move
+    const nx=ax[i]+Math.cos(aa[i])*sp,ny=ay[i]+Math.sin(aa[i])*sp,nj=cell(nx,ny),inWall=j<0||wall[j];
+    if(nj<0||(wall[nj]&&!inWall)){aa[i]+=Math.PI+(rnd()-.5)*1.6}
+    else{ax[i]=nx;ay[i]=ny;j=nj;adist[i]+=sp;totalDist+=sp}
+    // food & nest
+    if(j>=0){
+      if(!ret&&food[j]>0){food[j]--;foodEver=1;ast[i]=1;asrc[i]=0;aa[i]+=Math.PI;aen[i]=set.energy}
+      const dx=C.x-ax[i],dy=C.y-ay[i];
+      if(dx*dx+dy*dy<9){if(ret){ast[i]=0;C.pool++;C.collected++;C.rate++;afood[i]++;aa[i]+=Math.PI;
+        if(firstFood<0){firstFood=simT;addLog(`${antName(aid[i])} brought back the first food at ${clock(simT)}`,C.col)}}asrc[i]=0;aen[i]=set.energy}}
+    // stuck detection: barely moved in 2 s -> new direction + wipe the trail that misled it
+    astk[i]-=dt;
+    if(astk[i]<=0){astk[i]=2;const mv=Math.hypot(ax[i]-asx[i],ay[i]-asy[i]);
+      if(mv<3){aa[i]=rnd()*TAU;if(ast[i])degrade(pH,oH,ax[i],ay[i],c);else degrade(pF,oF,ax[i],ay[i],c)}
+      asx[i]=ax[i];asy[i]=ay[i]}
+  }
+  collide();
+  // hatch new ants from food pool
+  const cnt=new Int32Array(colonies.length);for(let i=0;i<n;i++)cnt[acol[i]]++;
+  colonies.forEach((C,c)=>{let k=0;while(C.pool>=SPAWN_COST&&n<MAX&&k<5){C.pool-=SPAWN_COST;spawnAnt(c);cnt[c]++;k++}
+    if(C.alive&&cnt[c]===0&&C.pool<SPAWN_COST){C.alive=false;addLog(`Colony ${c+1} has died out`,C.col)}
+    else if(!C.alive&&cnt[c]>0)C.alive=true});
+  rateT+=dt;if(rateT>=1){rateT=0;
+    if(cleared<0&&foodEver){let left=0;for(let j=0;j<N;j++)left+=food[j];let carrying=0;for(let i=0;i<n;i++)carrying+=ast[i];if(!left&&!carrying){cleared=simT;addLog(`Map cleared in ${clock(simT)} · ants walked ${km(totalDist)}`,'#7dff8a')}}
+    for(const C of colonies){C.hist.push(C.rate);C.rate=0;if(C.hist.length>120)C.hist.shift()}}
+}
+
+// ---------- drawing ----------
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const off=document.createElement('canvas');off.width=W;off.height=H;const octx=off.getContext('2d');
+const img=octx.createImageData(W,H),buf=new Uint32Array(img.data.buffer);
+const nz=new Int8Array(N);for(let j=0;j<N;j++)nz[j]=(rnd()*8-4)|0;
+let cs=4,ox=0,oy=0,showTrails=true;
+function pk(r,g,b){r=r>255?255:r|0;g=g>255?255:g|0;b=b>255?255:b|0;return(0xff000000|(b<<16)|(g<<8)|r)>>>0}
+function drawGrid(){
+  for(let j=0;j<N;j++){
+    if(wall[j]){const v=nz[j]*2;buf[j]=pk(104+v,96+v,86+v);continue}
+    let r=40+nz[j],g=31+nz[j],b=24+nz[j];
+    if(j>W+1&&(wall[j-W-1]||wall[j-W]||wall[j-1])){const sh=wall[j-W-1]&&wall[j-W]&&wall[j-1]?.45:.65;r*=sh;g*=sh;b*=sh}
+    if(showTrails){
+      if(oH[j]>=0&&pH[j]>.01){const c=colonies[oH[j]];if(c){const v=Math.min(1,pH[j])*.28;r+=c.rgb[0]*v;g+=c.rgb[1]*v;b+=c.rgb[2]*v}}
+      if(oF[j]>=0&&pF[j]>.01){const c=colonies[oF[j]];if(c){const v=Math.min(1,pF[j]*1.4)*.75;r+=c.rgb[0]*v;g+=c.rgb[1]*v;b+=c.rgb[2]*v}}}
+    if(food[j]){const v=Math.min(1,food[j]/30);r=r*(1-v)+60*v;g=g*(1-v)+205*v;b=b*(1-v)+85*v}
+    buf[j]=pk(r,g,b)}
+  octx.putImageData(img,0,0)}
+function resize(){cs=Math.min(innerWidth/W,innerHeight/H);cv.width=Math.floor(W*cs);cv.height=Math.floor(H*cs);
+  ox=(innerWidth-cv.width)/2;oy=(innerHeight-cv.height)/2;cv.style.left=ox+'px';cv.style.top=oy+'px'}
+addEventListener('resize',resize);
+function antPath(c,dx,dy){const L=cs*.55;ctx.beginPath();
+  for(let i=0;i<n;i++){if(acol[i]!==c)continue;const x=ax[i]*cs+dx,y=ay[i]*cs+dy,cx=Math.cos(aa[i])*L,cy=Math.sin(aa[i])*L;ctx.moveTo(x-cx,y-cy);ctx.lineTo(x+cx,y+cy)}}
+function draw(){
+  drawGrid();
+  ctx.imageSmoothingEnabled=false;ctx.drawImage(off,0,0,W*cs,H*cs);
+  ctx.lineCap='round';ctx.lineWidth=cs*.5;
+  // drop shadows: grey offset silhouettes on a multiply layer
+  ctx.globalCompositeOperation='multiply';ctx.strokeStyle='#777';
+  for(let c=0;c<colonies.length;c++){antPath(c,cs*.35,cs*.45);ctx.stroke()}
+  ctx.globalCompositeOperation='source-over';
+  for(let c=0;c<colonies.length;c++){ctx.strokeStyle=colonies[c].col;antPath(c,0,0);ctx.stroke()}
+  ctx.fillStyle='#7dff8a';ctx.beginPath();
+  for(let i=0;i<n;i++)if(ast[i]){const x=(ax[i]+Math.cos(aa[i])*.6)*cs,y=(ay[i]+Math.sin(aa[i])*.6)*cs;ctx.rect(x-cs*.22,y-cs*.22,cs*.44,cs*.44)}ctx.fill();
+  for(const C of colonies){ctx.fillStyle='#1a120c';ctx.strokeStyle=C.alive?C.col:'#555';ctx.lineWidth=cs*.6;
+    ctx.beginPath();ctx.arc(C.x*cs,C.y*cs,cs*2.6,0,TAU);ctx.fill();ctx.stroke()}
+  if(tracked){let i=-1;for(let k=0;k<n;k++)if(aid[k]===tracked){i=k;break}
+    if(i<0){addLog(`${antName(tracked)} has died`,'#ccc');tracked=0}
+    else{const x=ax[i]*cs,y=ay[i]*cs;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,cs*2,0,TAU);ctx.stroke();
+      inspect(i)}}
+  if(!tracked)insp.style.display='none'
+  if(mx>=0&&mx<W&&my>=0&&my<H&&(tool==='wall'||tool==='erase'||tool==='food')){ctx.strokeStyle='#fff9';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(mx*cs,my*cs,brush*cs,0,TAU);ctx.stroke()}
+}
+function clock(t){const h=Math.floor(t/3600),m=Math.floor(t/60)%60,s=Math.floor(t%60);return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')}
+function km(d){const m=d*.005;return m>=1000?(m/1000).toFixed(2)+' km':Math.round(m)+' m'}
+const insp=document.getElementById('insp');
+function inspect(i){const C=colonies[acol[i]];insp.style.display='block';
+  insp.innerHTML=`<b style="color:${C.col}">${antName(aid[i])}</b><br>Colony ${acol[i]+1} · ${aex[i]?'explorer':'follower'}<br>${ast[i]?'Bringing food home':'Searching for food'}<br>Energy <span style="display:inline-block;width:90px;height:8px;background:#333;border-radius:4px;vertical-align:middle"><span style="display:block;height:8px;border-radius:4px;background:${C.col};width:${Math.max(0,Math.min(100,aen[i]/set.energy*100))}%"></span></span><br>Walked ${km(adist[i])} · food brought ${afood[i]}`}
+function antName(id){return NAMES[id%NAMES.length]+' '+(Math.floor(id/NAMES.length)+1)}
+const gcv=document.getElementById('graph'),gctx=gcv.getContext('2d');
+function drawGraph(){gctx.clearRect(0,0,230,80);let mxv=5;for(const C of colonies)for(const v of C.hist)mxv=Math.max(mxv,v);
+  gctx.fillStyle='#888';gctx.font='10px system-ui';gctx.fillText(`food per second (max ${mxv})`,5,11);
+  for(const C of colonies){if(C.hist.length<2)continue;gctx.strokeStyle=C.col;gctx.lineWidth=1.5;gctx.beginPath();
+    C.hist.forEach((v,k)=>{const x=230-(C.hist.length-1-k)*230/119,y=78-v/mxv*62;k?gctx.lineTo(x,y):gctx.moveTo(x,y)});gctx.stroke()}}
+const stEl=document.getElementById('st');
+function drawStats(){const cnt=new Int32Array(colonies.length);for(let i=0;i<n;i++)cnt[acol[i]]++;
+  let left=0;for(let j=0;j<N;j++)left+=food[j];
+  const m=Math.floor(simT/60),s=Math.floor(simT%60);
+  let h=`<div>${n} ants · ${clock(simT)} · food left ${left}</div><div>Walked: ${km(totalDist)}${firstFood>=0?' · first food '+clock(firstFood):''}${cleared>=0?' · cleared '+clock(cleared):''}</div>`;
+  colonies.forEach((C,c)=>{if(!C.alive&&!cnt[c])return;h+=`<div><span style="color:${C.col}">●</span> Colony ${c+1}: ${cnt[c]} ants · ${C.collected} food collected</div>`});
+  stEl.innerHTML=h+'<div class="hint">Scroll = brush size · Right drag = erase · Space = pause</div>';drawGraph()}
+
+// ---------- UI ----------
+const TOOLS=[['wall','Wall'],['erase','Erase'],['food','Food'],['nest','New colony'],['track','Inspect ant']];
+let tool='wall',brush=3,speed=1,paused=false,mx=-99,my=-99,down=0;
+const bar=document.getElementById('bar'),btns={};
+TOOLS.forEach(([id,name],k)=>{const b=document.createElement('button');b.className='t';b.textContent=name;b.title=`${name} (${k+1})`;b.onclick=()=>setTool(id);bar.appendChild(b);btns[id]=b});
+function setTool(id){tool=id;for(const k in btns)btns[k].classList.toggle('on',k===id)}
+setTool('wall');
+const $=id=>document.getElementById(id);
+$('trails').onclick=()=>{showTrails=!showTrails;$('trails').textContent='Trails: '+(showTrails?'on':'off')};
+$('speed').onclick=()=>{speed=speed===1?2:speed===2?4:1;$('speed').textContent=`Speed ${speed}x`};
+function togglePause(){paused=!paused;$('pause').textContent=paused?'Play':'Pause';$('pause').classList.toggle('on',paused)}
+$('pause').onclick=togglePause;
+$('maze').onclick=()=>{makeMaze();save()};
+let sure=0;$('clear').onclick=()=>{if(sure>0){sure=0;$('clear').textContent='Open field';openField();save()}else{sure=3;$('clear').textContent='Sure? Click again'}};
+$('set').onclick=()=>{closeSaves();const s=$('settings');const on=s.style.display!=='block';s.style.display=on?'block':'none';$('set').classList.toggle('on',on)};
+$('ex').oninput=e=>{set.explorers=e.target.value/100;$('exV').textContent=e.target.value;for(let i=0;i<n;i++)aex[i]=rnd()<set.explorers?1:0};
+$('fa').oninput=e=>{set.fade=FADES[e.target.value-1];$('faV').textContent=FADE_NAMES[e.target.value-1]};
+$('en').oninput=e=>{const old=set.energy;set.energy=+e.target.value;$('enV').textContent=set.energy;for(let i=0;i<n;i++)aen[i]*=set.energy/old};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();togglePause()}const k=+e.key;if(k>=1&&k<=TOOLS.length)setTool(TOOLS[k-1][0])});
+function setMouse(e){mx=(e.clientX-ox)/cs;my=(e.clientY-oy)/cs}
+cv.addEventListener('pointerdown',e=>{setMouse(e);down=e.button===2?2:1;cv.setPointerCapture(e.pointerId);
+  if(down===1&&tool==='nest'){if(cell(mx,my)>=0)addColony(mx,my,400)}
+  if(down===1&&tool==='track'){let best=-1,bd=36;for(let i=0;i<n;i++){const d=(ax[i]-mx)**2+(ay[i]-my)**2;if(d<bd){bd=d;best=i}}
+    if(best>=0){tracked=aid[best];addLog(`Tracking ${antName(tracked)}`,colonies[acol[best]].col)}else tracked=0}});
+cv.addEventListener('pointermove',setMouse);
+addEventListener('pointerup',()=>{down=0});
+cv.addEventListener('pointerleave',()=>{if(!down){mx=-99;my=-99}});
+cv.addEventListener('wheel',e=>{e.preventDefault();brush=Math.max(1,Math.min(15,brush+(e.deltaY<0?1:-1)))},{passive:false});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+function paint(){const t=down===2?'erase':tool;if(t!=='wall'&&t!=='erase'&&t!=='food')return;
+  for(let y=Math.floor(my-brush);y<=my+brush;y++)for(let x=Math.floor(mx-brush);x<=mx+brush;x++){
+    const j=cell(x,y);if(j<0||Math.hypot(x+.5-mx,y+.5-my)>brush)continue;
+    if(t==='wall'){if(colonies.some(C=>Math.hypot(C.x-x,C.y-y)<4))continue;wall[j]=1;food[j]=0}
+    else if(t==='erase'){wall[j]=0;food[j]=0}
+    else if(!wall[j])food[j]=30}}
+const logEl=$('log');
+function addLog(t,col){const d=document.createElement('div');d.textContent=t;d.style.color=col;logEl.appendChild(d);
+  while(logEl.children.length>5)logEl.firstChild.remove();setTimeout(()=>{d.style.opacity=0;setTimeout(()=>d.remove(),1000)},6000)}
+
+// ---------- saves: every save is its own world, the open one keeps saving itself ----------
+const SAVES_KEY='antcolony.saves.v1',ACTIVE_KEY='antcolony.active.v1';
+function serialize(){let w='';for(let j=0;j<N;j++)w+=wall[j];const f=[];for(let j=0;j<N;j++)if(food[j])f.push(j,food[j]);
+  const cnt=new Int32Array(colonies.length);for(let i=0;i<n;i++)cnt[acol[i]]++;
+  return JSON.stringify({v:1,simT,w,f,col:colonies.map((C,c)=>[C.x,C.y,C.pool,C.collected,cnt[c]])})}
+function applyData(str){const d=JSON.parse(str);if(!d||d.v!==1)return false;resetWorld();
+  for(let j=0;j<N;j++)wall[j]=d.w.charCodeAt(j)===49?1:0;for(let k=0;k<d.f.length;k+=2)food[d.f[k]]=d.f[k+1];
+  for(const[x,y,pool,col,ants]of d.col){const c=colonies.length;colonies.push({x,y,col:COLS[c%COLS.length],rgb:rgb(COLS[c%COLS.length]),pool,collected:col,rate:0,hist:[],alive:true});for(let k=0;k<ants;k++)spawnAnt(c)}
+  simT=d.simT;return true}
+function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function stamp(){return new Date().toLocaleString()}
+function loadSaves(){try{return JSON.parse(localStorage.getItem(SAVES_KEY))||[]}catch(e){return[]}}
+function storeSaves(l){try{localStorage.setItem(SAVES_KEY,JSON.stringify(l));return true}catch(e){addLog('Could not save: storage is full','#ff8a5a');return false}}
+function activeId(){return localStorage.getItem(ACTIVE_KEY)||''}
+function setActive(id){localStorage.setItem(ACTIVE_KEY,id);saveBtn()}
+function activeSave(){const id=activeId();return loadSaves().find(x=>x.id===id)||null}
+function saveBtn(){const a=activeSave();$('savesb').textContent=a?'Saves: '+a.name:'Saves'}
+function save(){try{const l=loadSaves();let x=l.find(x=>x.id===activeId());
+  if(!x){x={id:newId(),name:'World '+(l.length+1)};l.unshift(x);localStorage.setItem(ACTIVE_KEY,x.id)}
+  x.data=serialize();x.date=stamp();storeSaves(l);saveBtn()}catch(e){}}
+// first run with slots: the old single save becomes "My world", unchanged
+function migrate(){if(localStorage.getItem(SAVES_KEY))return;const old=localStorage.getItem(SAVE_KEY);
+  if(old){const id=newId();storeSaves([{id,name:'My world',date:stamp(),data:old}]);localStorage.setItem(ACTIVE_KEY,id)}}
+function load(){migrate();const a=activeSave();if(!a||!a.data)return false;try{if(!applyData(a.data))return false;addLog('Welcome back to '+a.name,'#ccc');return true}catch(e){return false}}
+addEventListener('beforeunload',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+function thumb(data){const c=document.createElement('canvas');c.width=W/4;c.height=Math.ceil(H/4);try{const d=JSON.parse(data),x=c.getContext('2d');
+  x.fillStyle='#281f18';x.fillRect(0,0,c.width,c.height);x.fillStyle='#686056';
+  for(let y=0;y<H;y+=4)for(let xx=0;xx<W;xx+=4)if(d.w.charCodeAt(y*W+xx)===49)x.fillRect(xx/4,y/4,1,1);
+  x.fillStyle='#3ccd55';for(let k=0;k<d.f.length;k+=2){const j=d.f[k];x.fillRect((j%W)/4,Math.floor(j/W)/4,1,1)}
+  d.col.forEach(([cx,cy],i)=>{x.fillStyle=COLS[i%COLS.length];x.fillRect(cx/4-1.5,cy/4-1.5,3,3)})}catch(e){}return c}
+function closeSaves(){$('saves').style.display='none'}
+function openSaves(){$('settings').style.display='none';$('set').classList.remove('on');const P=$('saves');P.innerHTML='';P.style.display='block';
+  const el=(t,props)=>Object.assign(document.createElement(t),props||{});
+  const head=el('div',{className:'srow'});head.append(el('b',{textContent:'Saves'}));const cl=el('button',{className:'t',textContent:'Close'});cl.style.marginLeft='auto';cl.onclick=closeSaves;head.append(cl);P.append(head);
+  const cur=activeSave();P.append(el('div',{className:'hint',textContent:cur?`You are playing "${cur.name}". It saves by itself.`:'This world is not in a save yet.'}));
+  const name=el('input',{type:'text',placeholder:'Name',maxLength:30});name.className='nm';
+  const nw=el('button',{className:'t',textContent:'New world'});nw.title='Start a fresh open field in its own save. The one you have now stays saved.';
+  nw.onclick=()=>{save();const l=loadSaves(),id=newId();openField();l.unshift({id,name:name.value.trim()||'World '+(l.length+1),date:stamp(),data:serialize()});
+    if(storeSaves(l)){setActive(id);closeSaves();addLog('New world','#ccc')}};
+  const row=el('div',{className:'srow'});row.append(name,nw);P.append(row);
+  for(const sv of loadSaves()){const here=sv.id===activeId(),r=el('div',{className:'srow slot'});
+    r.append(thumb(sv.data));const lab=el('span');lab.append(el('b',{textContent:sv.name+(here?'  (playing)':'')}),el('br'),el('small',{textContent:sv.date||''}));lab.style.flex='1';r.append(lab);
+    const pl=el('button',{className:'t',textContent:here?'Playing':'Play this'});pl.disabled=here;
+    pl.onclick=()=>{save();const x=loadSaves().find(x=>x.id===sv.id);try{if(applyData(x.data)){setActive(sv.id);closeSaves();addLog('Playing '+sv.name,'#ccc')}}catch(e){addLog('That save could not be opened','#ff8a5a')}};
+    const rn=el('button',{className:'t',textContent:'Rename'});rn.onclick=()=>{const v=name.value.trim();if(!v){name.placeholder='Type the new name here first';name.focus();return}
+      const l=loadSaves();l.find(x=>x.id===sv.id).name=v;storeSaves(l);saveBtn();openSaves()};
+    const dl=el('button',{className:'t',textContent:'Delete'});let armed=0;
+    dl.onclick=()=>{if(!armed){armed=1;dl.textContent='Sure?';dl.classList.add('on');setTimeout(()=>{armed=0;dl.textContent='Delete';dl.classList.remove('on')},3000);return}
+      const l=loadSaves();l.splice(l.findIndex(x=>x.id===sv.id),1);storeSaves(l);
+      if(here){localStorage.removeItem(ACTIVE_KEY);save()}openSaves()};
+    r.append(pl,rn,dl);P.append(r)}}
+$('savesb').onclick=()=>{$('saves').style.display==='block'?closeSaves():openSaves()};
+
+// ---------- loop ----------
+let last=performance.now(),saveT=0,statT=0;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(down)paint();
+  if(!paused)for(let k=0;k<speed;k++)step(1/60);
+  if(sure>0){sure-=dt;if(sure<=0)$('clear').textContent='Open field'}
+  saveT+=dt;if(saveT>10){saveT=0;save()}
+  statT-=dt;if(statT<=0){statT=.5;drawStats()}
+  draw();requestAnimationFrame(frame)}
+resize();if(!load()){openField();save()}saveBtn();requestAnimationFrame(frame);
+</script></body></html>

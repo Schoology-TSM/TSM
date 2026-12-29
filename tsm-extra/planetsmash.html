@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>PLANET SMASH</title>
+<style>
+html,body{margin:0;height:100%;background:#05060d;overflow:hidden;font-family:system-ui,"Segoe UI",sans-serif;color:#eef;user-select:none}
+canvas{display:block}
+#cv{position:fixed;inset:0;cursor:crosshair}
+button{background:#1d2338;color:#eef;border:1px solid #46507a;border-radius:8px;padding:7px 11px;font:inherit;font-size:14px;cursor:pointer}
+button:hover{background:#2b3454}
+button.on{background:#f0a030;color:#201000;border-color:#ffd080;font-weight:600}
+button:disabled{opacity:.38;cursor:default}
+#left{position:fixed;left:10px;top:10px;bottom:10px;width:176px;display:flex;flex-direction:column;gap:6px;overflow:auto;scrollbar-width:thin}
+#left .g{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#left button{padding:3px 4px;font-size:13px}
+.lab{font-size:12px;color:#9aa6cc;margin-top:4px}
+#planets{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#planets button{display:flex;flex-direction:column;align-items:center;font-size:12px;overflow:hidden}
+#planets span{max-width:74px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#top{position:fixed;right:10px;top:10px;display:flex;gap:6px}
+#bot{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:6px}
+#info{position:fixed;right:12px;top:54px;text-align:right;font-size:14px;line-height:1.5;color:#c8d2f4;text-shadow:0 1px 2px #000;pointer-events:none}
+#msg{position:fixed;left:50%;top:64px;transform:translateX(-50%);font-size:20px;font-weight:600;text-align:center;text-shadow:0 2px 6px #000;pointer-events:none;transition:opacity .4s}
+#veil{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:5}
+#panel{background:#131829;border:1px solid #46507a;border-radius:12px;padding:18px 20px;min-width:380px;max-width:620px;max-height:84vh;overflow:auto}
+#panel h2{margin:0 0 10px;font-size:21px}
+.row{display:flex;gap:8px;align-items:center;margin:7px 0}.grow{flex:1}.dim{color:#97a2c8;font-size:13px}
+input[type=text]{background:#0b0e1a;color:#eef;border:1px solid #46507a;border-radius:6px;padding:6px;font:inherit;user-select:text}
+.sw{width:15px;height:15px;border-radius:50%;display:inline-block;vertical-align:-3px;margin-right:4px}
+#maker{position:fixed;inset:0;background:#080b16;display:none}
+#mk{position:absolute;left:196px;top:56px;cursor:crosshair}
+#mright{position:absolute;right:10px;top:56px;width:200px;display:flex;flex-direction:column;gap:7px}
+#mright .g{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#mright input{width:100%;box-sizing:border-box}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="maker"><canvas id="mk"></canvas><div id="mright"></div></div>
+<div id="left"></div>
+<div id="info"></div><div id="top"></div><div id="bot"></div><div id="msg"></div>
+<div id="veil"><div id="panel"></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+// ---------- materials (ids are in saves: never renumber) ----------
+const MAT=[null,
+{n:'Rock',c:[128,118,112],m:1.2,f:.8},{n:'Grass',c:[70,165,70],m:1.1,f:.8},{n:'Water',c:[45,110,225],m:.8,f:.03,l:1},
+{n:'Ice',c:[190,228,255],m:.8,f:.4},{n:'Sand',c:[222,190,120],m:1,f:.35},{n:'Lava',c:[150,60,40],m:1.2,f:.2,t:1.1},
+{n:'Iron',c:[150,155,172],m:2.4,f:.9},{n:'Cloud',c:[225,225,240],m:.15,f:.02,l:1},{n:'City',c:[105,110,130],m:1.1,f:.8},
+{n:'Gold',c:[250,200,50],m:3,f:.6,k:'gold'},{n:'Crystal',c:[205,110,255],m:1.3,f:.9,k:'crystal'},{n:'Dynamite',c:[225,45,45],m:1,f:.7,k:'dynamite'},
+{n:'Antimatter',c:[255,60,220],m:1.2,f:.5,k:'antimatter'},{n:'Jelly',c:[110,240,170],m:.8,f:.3,k:'jelly'},{n:'Neon',c:[0,255,240],m:1,f:.6,k:'neon'},
+{n:'Steam',c:[205,215,235],m:.15,f:.02,l:1,hide:1},
+{n:'Forest',c:[25,110,45],m:1,f:.8},{n:'Oil',c:[58,42,70],m:.75,f:.03,l:1},{n:'Super glue',c:[245,240,170],m:1,f:1},{n:'Volcano',c:[95,45,40],m:1.2,f:.9},
+{n:'Rocket',c:[235,235,245],m:1,f:.9,k:'rocket'},{n:'Goo',c:[150,230,30],m:1,f:.5,k:'goo'},{n:'Floaty',c:[255,170,215],m:.5,f:.4,k:'floaty'},
+{n:'Uranium',c:[120,255,90],m:2.6,f:.7,k:'uranium'},{n:'Diamond',c:[165,245,255],m:1.5,f:1,k:'diamond'},
+{n:'Magnet',c:[215,55,60],m:2,f:.9},{n:'Rubber',c:[62,64,74],m:1,f:.95},{n:'Frost',c:[215,245,255],m:.9,f:.4,k:'frost'},{n:'Neutron',c:[120,95,200],m:8,f:.9,k:'neutron'},
+{n:'Fireworks',c:[255,90,150],m:.8,f:.6,k:'fireworks'},{n:'Spark',c:[255,255,255],m:.1,f:0,hide:1},{n:'Ghost',c:[225,232,255],m:.6,f:0,k:'ghost'},
+{n:'Drill',c:[240,150,40],m:1.6,f:.9,k:'drill'},{n:'Cannon',c:[70,80,105],m:1.8,f:.9},{n:'Healer',c:[255,125,150],m:1,f:.8,k:'healer'},{n:'Cannonball',c:[60,60,70],m:1.5,f:.3,hide:1},
+{n:'Super magnet',c:[60,90,235],m:2,f:.9,k:'smag'},{n:'Popcorn',c:[240,180,40],m:1,f:.5,k:'popcorn'},{n:'Popped',c:[255,247,215],m:.35,f:.5,hide:1},{n:'Space egg',c:[185,150,255],m:.9,f:.5},
+{n:'No gravity',c:[120,235,225],m:1,f:.6},{n:'Heater',c:[190,60,30],m:1.3,f:.8,t:1,k:'heater'}];
+const SMAG=37,CORN=38,POPPED=39,EGG=40;
+const NOG=41,HEATER=42;
+MAT[43]={n:'Laser gun',c:[200,45,75],m:1.6,f:.9,k:'lasergun'};MAT[44]={n:'Armor',c:[120,135,125],m:2.2,f:.95,k:'armor'};
+MAT[45]={n:'Acid',c:[195,255,125],m:.9,f:.03,l:1,k:'acid'};MAT[46]={n:'Virus',c:[165,35,190],m:1,f:.7,k:'virus'};MAT[47]={n:'Vine',c:[40,200,135],m:.9,f:.9,k:'vine'};
+const ACID=45,VIRUS=46,VINE=47;
+MAT[48]={n:'Electric',c:[255,235,60],m:1.2,f:.8,k:'electric'};MAT[49]={n:'Copycat',c:[235,130,255],m:1,f:.7,k:'copycat'};
+MAT[50]={n:'Clock bomb',c:[235,240,250],m:1.1,f:.8,k:'clock'};MAT[51]={n:'Honeycomb',c:[250,175,35],m:.9,f:1,k:'honey'};
+const ELEC=48,CAT=49,CLOCK=50,HONEY=51,FUSE=480;
+MAT[52]={n:'Green cloud',c:[120,215,90],m:.15,f:.02,l:1};MAT[53]={n:'Dirt',c:[125,82,48],m:1.1,f:.8};MAT[54]={n:'Maggot',c:[240,226,186],m:1,f:.6};
+MAT[55]={n:'Green water',c:[60,190,105],m:.8,f:.03,l:1};MAT[56]={n:'Green ice',c:[185,245,195],m:.8,f:.4};MAT[57]={n:'Green sand',c:[170,195,85],m:1,f:.35};
+const GWATER=55,GICE=56,GSAND=57,GCLOUD=52,DIRT=53,MAGGOT=54,HATCH=1800;// a space egg hatches after 30 seconds
+const LGUN=43,ARMOR=44,IRON=7,MAG=26,RUB=27,FROST=28,NEUT=29,FIRE=30,SPARK=31,GHOST=32,DRILL=33,CANNON=34,HEAL=35,CBALL=36;
+const ROCK=1,GRASS=2,WATER=3,ICE=4,SAND=5,LAVA=6,CLOUD=8,CITY=9,DYN=12,ANTI=13,JELLY=14,NEON=15,STEAM=16,FOREST=17,GOLD=10,OIL=18,GLUE=19,VOLC=20,ROCKET=21,GOO=22,FLOATY=23,URAN=24,DIA=25;
+const isWat=new Uint8Array(64),isIce=new Uint8Array(64),isSand=new Uint8Array(64);isWat[WATER]=isWat[GWATER]=isIce[ICE]=isIce[GICE]=isSand[SAND]=isSand[GSAND]=1;
+// what a maggot makes green
+const GREEN=new Uint8Array(64);GREEN[CLOUD]=GCLOUD;GREEN[WATER]=GWATER;GREEN[ICE]=GICE;GREEN[SAND]=GSAND;const isGreen=new Uint8Array(64);for(const m of[GCLOUD,GWATER,GICE,GSAND])isGreen[m]=1;
+const TOOLS=[['throw','Throw planet'],['hand','Hand'],['meteor','Meteor'],['heat','Heat ray'],['erase','Eraser'],
+['laser','Laser','laser'],['freeze','Freeze ray','freeze'],['sun','Sun','sun'],['hole','Black hole','hole'],['wave','Shockwave','wave'],['shower','Meteor shower','shower'],
+['paint','Paint in space'],['comet','Comet'],['whirl','Whirl'],['worm','Space worm','worm'],['ufo','UFO','ufo'],['white','White hole','white'],
+['knife','Knife'],['belt','Asteroid belt'],['portal','Portals','portal'],['bolt','Lightning','bolt'],['implode','Implosion','implode'],['drive','Drive a planet'],['gamma','Gamma ray','gamma'],
+['grab','Grab a planet'],['rain','Rain'],['nova','Supernova','nova'],
+['copy','Copy a planet'],['bubble','Bubble shield','bubble'],['chain','Chain'],['ship','Colony ship'],['change','Change'],['grow','Grow ray','grow'],['spin','Spin it'],['hammer','Space hammer'],['twister','Twister','twister'],['dragon','Space dragon','dragon']];
+const TGROUPS=[['Build',['throw','grab','drive','spin','paint','change','grow','copy','chain','ship','rain','erase']],['Smash',['meteor','comet','shower','hammer','knife','bolt','heat','freeze','laser','gamma','wave','implode','nova']],['Space',['hand','whirl','belt','sun','hole','white','portal','bubble']],['Alive',['twister','worm','ufo','dragon']]];
+const TIP={change:'Pick a material, then hold on a planet to change it into that.',grow:'Hold on a planet to make it bigger.',spin:'Click a planet to spin it. Click again to go faster!',hammer:'Click a planet to smash it with a giant hammer.',twister:'Click a planet to start a twister. It runs around and throws pieces up.',dragon:'Click to call a space dragon. It breathes fire!',
+chain:'Click two planets to chain them together. Then throw one, or drive it!',ship:'Click a planet to send people there. They plant grass and build a city.',
+copy:'Click a planet in space to keep it in My planets, even a broken one.',bubble:'Click a planet to put a shield around it. Meteors and planets bounce off.',
+grab:'Hold a planet or a sun, move it, and let go to throw it.',rain:'Hold to rain water. It cools lava and helps grass grow.',nova:'Click to place an old star. It swells up, then explodes!',
+throw:'Drag to throw. Just click to put it in orbit.',hand:'Hold to pull everything to the mouse.',meteor:'Drag to aim, or click to send it at the biggest planet.',
+heat:'Hold to melt things.',erase:'Hold to remove things.',laser:'Hold to cut a planet in half from far away.',freeze:'Hold to cool things down and turn water to ice.',
+sun:'Click to place a sun. Planets go around it. Throw something hard to feed it.',hole:'Click to place a black hole. It eats everything!',wave:'Click to blast everything away.',shower:'Click for a storm of meteors.',paint:'Hold to paint pieces right into space. Works while paused too!',comet:'Drag to aim, or click to send it at the biggest planet.',
+whirl:'Hold to spin everything around the mouse.',worm:'Click to let a hungry space worm out.',ufo:'Click to call a UFO. It is not friendly.',white:'Click to open a white hole. It spits out new pieces.',
+knife:'Drag a line across a planet to slice it in half.',belt:'Click near a planet to give it a belt of asteroids at that distance.',
+portal:'Click twice: what goes into one portal comes out of the other.',bolt:'Click to strike with lightning. It sets forests on fire.',implode:'Click to pull everything into one point.',drive:'Click a planet, then drive it with W A S D. Click empty space to let go.',gamma:'Drag a line. Everything on it is gone, all the way across space.'};
+const GOALS=[['crash','Throw a planet into another planet','Laser','laser'],['own','Paint your own planet in the Planet maker, then throw it','Gold','gold'],
+['orbit','Get a planet or moon to go all the way around something','Sun','sun'],['melt','Melt a whole planet (150 pieces glowing hot)','Freeze ray','freeze'],
+['pieces','Break things into 6 big chunks at once','Meteor shower','shower'],['boil','Boil 100 water into steam with the Heat ray or a Sun','Jelly','jelly'],
+['city','Let a living planet grow 20 cities (it needs grass and water)','Neon','neon'],['ring','Give a planet a ring of 60 loose pieces','Crystal','crystal'],
+['sunfood','Feed 200 pieces to a sun','Black hole','hole'],['big','Make one giant planet with 2,000 pieces','Dynamite','dynamite'],
+['spin','Spin a planet so fast it flies apart (Spin slider)','Shockwave','wave'],['holefood','Feed 400 pieces to black holes','Antimatter','antimatter'],
+['paintp','Paint 300 pieces in space','Rocket','rocket'],['burn','Burn 100 pieces of forest or oil','Uranium','uranium'],['comets','Send 5 comets','Space worm','worm'],
+['five','Have 5 planets in space at once','UFO','ufo'],['lava','Let volcanoes shoot out 100 pieces of lava','Floaty','floaty'],['many','Have 5,000 pieces in space at once','White hole','white'],
+['people','Grow 50 cities','Diamond','diamond'],['wormfood','Let space worms eat 500 pieces','Goo','goo'],
+['slice','Slice 10 planets with the Knife','Portals','portal'],['belt','Make 3 asteroid belts','Frost','frost'],['icy','Turn 200 water into ice (Freeze ray or Frost)','Lightning','bolt'],
+['portal','Send 300 pieces through portals','Ghost','ghost'],['zap','Hit planets with 20 lightning bolts','Fireworks','fireworks'],['boom','Let 50 fireworks go off','Neutron','neutron'],
+['dense','Put 100 Neutron pieces in one planet','Implosion','implode'],
+['win1','Win a planet battle','Drill','drill'],['win4','Beat 4 battle bosses','Healer','healer'],['win8','Beat all 8 battle bosses','Gamma ray','gamma'],
+['rain','Rain 500 drops of water','Popcorn','popcorn'],['pop','Pop 100 popcorn (it needs heat)','Supernova','nova'],['hatch','Hatch 10 space eggs (30 seconds, next to jelly)','Super magnet','smag'],
+['copy','Copy a planet from space','Bubble shield','bubble'],['block','Block 200 pieces with Bubble shields','Heater','heater']];
+GOALS.push(['guard5','Protect a planet for 5 waves (Battle, then Protect)','Laser gun','lasergun'],['guard10','Protect a planet for 10 waves','Armor','armor']);
+// ---------- planet designs: hex grid DW x DH ----------
+const DW=41,DH=47,DN=DW*DH,D=6,R=3,HY=.8660254;
+const cellX=(c,r)=>(c-20+(r&1?.5:0)-.25)*D, cellY=r=>(r-23)*D*HY;
+function shape(fn){const a=new Uint8Array(DN);for(let r=0;r<DH;r++)for(let c=0;c<DW;c++){const x=cellX(c,r)/D,y=cellY(r)/D;a[r*DW+c]=fn(x,y,Math.hypot(x,y))||0}return a}
+const enc=a=>{let s='';for(let i=0;i<a.length;){let j=i;while(j<a.length&&a[j]===a[i]&&j-i<999)j++;s+=String.fromCharCode(a[i]<26?97+a[i]:a[i]<52?39+a[i]:140+a[i])+(j-i);i=j}return s};
+// a-z = materials 0-25 (old saves), A-Z = materials 26-51
+const dec=s=>{const a=new Uint8Array(DN);let i=0;for(const m of s.matchAll(/([a-zA-Z\u00C0-\u00FF])(\d+)/g)){const k=m[1].charCodeAt(0),v=k>=192?k-140:k>=97?k-97:k-39,n=+m[2];for(let k=0;k<n&&i<DN;k++)a[i++]=MAT[v]?v:0}return a};
+function starters(){const L=(n,fn,spin)=>({name:n,d:enc(shape(fn)),spin:spin||0});return[
+L('Earth',(x,y,r)=>{const a=Math.atan2(y,x);return r>14?0:r<4.5?7:r<7?6:r<12?1:Math.sin(a*3+.6)+.6*Math.sin(a*5)>.1?2:3},.004),
+L('Moon',(x,y,r)=>r<5?1:0),L('Mars',(x,y,r)=>r>10?0:r<3?7:r<8?1:y<-8.4||y>8.4?4:5,.004),
+L('Snowball',(x,y,r)=>r>11?0:r<5?1:r<8.5?3:4),L('Lava world',(x,y,r)=>r>11?0:r<9.5?6:1),L('Iron ball',(x,y,r)=>r<7?7:0),
+L('Gas giant',(x,y,r)=>r>18?0:r<5?1:r<8?4:8,.004)]}
+// ---------- save ----------
+const PRE='planetsmash_';let idx=[],cur=null,S=null;
+const rd=k=>{try{return JSON.parse(localStorage.getItem(PRE+k))}catch(e){return null}};
+const wr=(k,v)=>{try{localStorage.setItem(PRE+k,JSON.stringify(v));return true}catch(e){say('Could not save: the browser storage is full');return false}};
+function newSave(name,open){const id='s'+Date.now().toString(36)+Math.floor(Math.random()*999);idx.push({id,name});wr('s_'+id,{planets:starters(),done:{},v:4,open:!!open,cnt:{},sel:0,space:null});wr('index',idx);return id}
+function store(){if(!cur||!S)return;S.space=arena?arena.space:packSpace();wr('s_'+cur,S)}
+function openSave(id){held=null;arena=null;drv=null;cur=id;S=rd('s_'+id)||{planets:starters(),done:{},cnt:{},sel:0};S.cnt=S.cnt||{};S.done=S.done||{};wr('cur',id);snaps=[];undo=[];mi=Math.min(S.sel||0,S.planets.length-1);S.sel=mi;thumbs={};sm={v:0,t:0,last:0};
+if(S.space)unpackSpace(S.space);else starterSpace();tool='throw';setMaker(false);seeAll(true);ui()}
+const has=k=>!k||S.open||GOALS.some(g=>g[3]===k&&S.done[g[0]]);
+GOALS.push(['smash','Make a smash of 1,000 points (throw a big one, hard!)','Acid','acid'],['colony','Land 5 colony ships','Vine','vine'],['vine','Grow 200 pieces of vine','Virus','virus']);
+GOALS.push(['hammer','Hit planets with the Space hammer 10 times','Grow ray','grow'],['grow','Grow 300 pieces with the Grow ray','Clock bomb','clock'],['tick','Let 50 clock bombs go off','Honeycomb','honey'],['bees','Let 30 bees fly out of Honeycomb','Twister','twister'],
+['twist','Let twisters throw up 300 pieces','Electric','electric'],['shock','Zap other planets 100 times with Electric','Space dragon','dragon'],['toast','Let dragons toast 300 pieces','Copycat','copycat']);
+// ---------- simulation ----------
+let MAX=4096;const F3=()=>new Float32Array(MAX),U8=()=>new Uint8Array(MAX),I3=()=>new Int32Array(MAX);
+let X=F3(),Y=F3(),VX=F3(),VY=F3(),W=F3(),T=F3(),AX=F3(),AY=F3(),GX=F3(),GY=F3(),HX=F3(),HZ=F3(),M=U8(),P=U8(),NB=U8(),KILL=U8(),AGE=F3(),next=I3(),CX=I3(),CY=I3(),uf=I3();
+// there is no piece limit: the arrays double when they are full
+function grow(){const n=MAX*2,g=a=>{const b=new a.constructor(n);b.set(a);return b};MAX=n;X=g(X);Y=g(Y);VX=g(VX);VY=g(VY);W=g(W);T=g(T);AX=g(AX);AY=g(AY);GX=g(GX);GY=g(GY);HX=g(HX);HZ=g(HZ);M=g(M);P=g(P);NB=g(NB);KILL=g(KILL);AGE=g(AGE);next=g(next);CX=g(CX);CY=g(CY);uf=g(uf);treeMem()}
+let ents=[],gk=1,stepMs=0;
+let N=0,bodies=[],tag=0,frame=0,G=.3,LIM=4000,booms=[],fx=[],shake=0,hitE=0,bhits=0,clusters=[],trackers=[],launches=[],ringT=0,cities=0,shower=0,tmass=0;
+const ms=new Float32Array(64),fr=new Float32Array(64),liq=new Uint8Array(64);MAT.forEach((m,i)=>{if(m){ms[i]=m.m;fr[i]=m.f;liq[i]=m.l?1:0}});
+function add(x,y,vx,vy,m,t,p,w){if(N>=MAX)grow();const i=N++;GX[i]=GY[i]=HX[i]=HZ[i]=0;X[i]=x;Y[i]=y;VX[i]=vx;VY[i]=vy;M[i]=m;T[i]=t;P[i]=p;W[i]=w||0;KILL[i]=0;NB[i]=0;AGE[i]=0;return i}
+function sweep(){let j=0;for(let i=0;i<N;i++){if(KILL[i])continue;if(i!==j){X[j]=X[i];Y[j]=Y[i];VX[j]=VX[i];VY[j]=VY[i];W[j]=W[i];T[j]=T[i];M[j]=M[i];P[j]=P[i];NB[j]=NB[i];AGE[j]=AGE[i];GX[j]=GX[i];GY[j]=GY[i];HX[j]=HX[i];HZ[j]=HZ[i]}KILL[j]=0;j++}N=j}
+// Barnes-Hut tree
+let QN,qc,qm,qx,qy,qs,qo;const stack=new Int32Array(512);function treeMem(){QN=MAX*6;qc=new Int32Array(QN*4);qm=new Float64Array(QN);qx=new Float64Array(QN);qy=new Float64Array(QN);qs=new Float64Array(QN);qo=new Int32Array(QN)}treeMem();
+let qn=0;
+function qnew(s){const k=qn++;qc[k*4]=qc[k*4+1]=qc[k*4+2]=qc[k*4+3]=-1;qm[k]=qx[k]=qy[k]=0;qs[k]=s;qo[k]=-1;return k}
+function buildTree(){qn=0;let a=64;for(let i=0;i<N;i++)a=Math.max(a,Math.abs(X[i]),Math.abs(Y[i]));a+=1;qnew(a*2);
+for(let i=0;i<N;i++){const m=M[i]===NOG?1e-7:ms[M[i]];let k=0,cx=0,cy=0,h=a,dep=0;
+for(;;){const leaf=qo[k]!==-2;
+if(leaf&&qm[k]===0){qo[k]=i;qm[k]=m;qx[k]=X[i]*m;qy[k]=Y[i]*m;break}
+if(leaf&&(dep>=13||qn>QN-8)){qm[k]+=m;qx[k]+=X[i]*m;qy[k]+=Y[i]*m;break}
+if(leaf){const px=qx[k]/qm[k],py=qy[k]/qm[k],q=(px>cx?1:0)+(py>cy?2:0),n=qnew(h);qc[k*4+q]=n;qm[n]=qm[k];qx[n]=qx[k];qy[n]=qy[k];qo[n]=qo[k];qo[k]=-2}
+qm[k]+=m;qx[k]+=X[i]*m;qy[k]+=Y[i]*m;
+const q=(X[i]>cx?1:0)+(Y[i]>cy?2:0);let n=qc[k*4+q];if(n<0){n=qnew(h);qc[k*4+q]=n}
+h/=2;cx+=q&1?h:-h;cy+=q&2?h:-h;k=n;dep++}}
+for(let k=0;k<qn;k++)if(qm[k]>0){qx[k]/=qm[k];qy[k]/=qm[k]}tmass=qn?qm[0]:0}
+let gx=0,gy=0,noWind=false;
+function field(x,y){let ax=0,ay=0,sp=0;if(N){stack[sp++]=0;while(sp){const k=stack[--sp],dx=qx[k]-x,dy=qy[k]-y,d2=dx*dx+dy*dy;
+if(qo[k]!==-2||qs[k]*qs[k]<d2*.95){const e=d2+20,f=qm[k]/(e*Math.sqrt(e));ax+=dx*f;ay+=dy*f}
+else for(let q=k*4;q<k*4+4;q++)if(qc[q]>=0)stack[sp++]=qc[q]}}
+{const q=Math.hypot(ax,ay)*G;if(q>.085){ax*=.085/q;ay*=.085/q}}// giant planets may not crush their own middle
+for(const b of bodies){const dx=b.x-x,dy=b.y-y,e=dx*dx+dy*dy+60,d=Math.sqrt(e);let f=b.m/(e*d);
+// solar wind: near a new sun slow things get pushed back out, only a hard throw goes in. Suns from older saves have no wind
+if(b.wind&&!noWind&&d<b.r+230){const t=Math.max(0,(d-b.r)/230);f=f*t-.12/G*(1-t)/d}ax+=dx*f;ay+=dy*f}
+gx=ax*G;gy=ay*G}
+const HS=32768,head=new Int32Array(HS);
+const find=i=>{while(uf[i]!==i){uf[i]=uf[uf[i]];i=uf[i]}return i};
+const hsh=(x,y)=>((x*73856093)^(y*19349663))&(HS-1);
+// how much crash heat a material takes: water and ice are slow to heat up, steam does not heat itself
+const soak=new Float32Array(64).fill(1);soak[WATER]=soak[GWATER]=.4;soak[ICE]=soak[GICE]=.12;
+// crashes, lava and explosions can warm water and ice only up to here, never to boiling. Only the Heat ray, Laser and Sun make steam
+const WARM=.6;
+// a crash by itself only makes ice and water a tiny bit warm (ice melts at .4), so ice melts only when something hot is near
+const CRASHWARM=.12;soak[STEAM]=soak[CLOUD]=soak[GCLOUD]=0;
+// tags of planets made bigger with Size: their insides jiggle under the weight, and that must not heat them up
+const CALM=new Uint8Array(256);
+const CS=D+1.2,KS=1,CN=1.25;
+function contacts(h,last){const MF=magFix();head.fill(-1);NB.fill(0,0,N);HX.fill(0,0,N);HZ.fill(0,0,N);
+for(let i=0;i<N;i++){const cx=CX[i]=Math.floor(X[i]/CS),cy=CY[i]=Math.floor(Y[i]/CS);
+for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const nx=cx+ox,ny=cy+oy;for(let j=head[hsh(nx,ny)];j>=0;j=next[j]){if(CX[j]!==nx||CY[j]!==ny)continue;
+const dx=X[j]-X[i],dy=Y[j]-Y[i],d2=dx*dx+dy*dy;if(d2>=CS*CS)continue;const d=Math.sqrt(d2)||.01,ux=dx/d,uy=dy/d,a=M[i],b=M[j];
+// sparks touch nothing, ghosts only touch other ghosts
+if(a===SPARK||b===SPARK||(a===GHOST)!==(b===GHOST))continue;
+NB[i]++;NB[j]++;if(OUTW[a]){HX[i]+=ux;HZ[i]+=uy}if(OUTW[b]){HX[j]-=ux;HZ[j]-=uy}
+if(a===CBALL||b===CBALL){if(P[i]===P[j]||KILL[i]||KILL[j])continue;if(a===CBALL){KILL[i]=1;hurt(j,.8)}if(b===CBALL){KILL[j]=1;hurt(i,.8)}booms.push([X[i],Y[i],.5,20]);continue}
+if(a===DRILL&&P[i]!==P[j]&&b!==DRILL)hurt(j,.006);else if(b===DRILL&&P[i]!==P[j]&&a!==DRILL)hurt(i,.006);
+if((a===GOO)!==(b===GOO)&&Math.random()<.0022){const k=a===GOO?j:i;if(M[k]!==DIA&&T[k]<.35)M[k]=GOO}if(last)uni(i,j);
+// in a battle acid and virus only hurt the other planet
+if((a===ACID)!==(b===ACID)&&!(arena&&P[i]===P[j])){const q=a===ACID?i:j,o=q===i?j:i,m=M[o];if(isWat[m]){if(Math.random()<.01)M[q]=WATER}else if(m!==DIA&&!liq[m]&&m!==GHOST&&!KILL[q]&&!KILL[o]&&Math.random()<.004){if(arena)hurt(o,.5);else KILL[o]=1;if(Math.random()<.35)KILL[q]=1}}
+if((a===VIRUS)!==(b===VIRUS)&&!(arena&&P[i]===P[j])&&Math.random()<.004){const o=a===VIRUS?j:i,m=M[o];if(arena)hurt(o,.5);else if(m!==DIA&&m!==GOO&&m!==HEATER&&m!==ANTI&&m!==GHOST&&!liq[m]&&T[o]<.35)M[o]=VIRUS}
+if((a===CAT)!==(b===CAT)&&Math.random()<.01){const q=a===CAT?i:j,k=M[q===i?j:i];if(!MAT[k].hide&&k!==MAGGOT){M[q]=k;T[q]=Math.max(T[q],MAT[k].t||0)}}
+if((a===ANTI)!==(b===ANTI)){if(!KILL[i]&&!KILL[j]&&frame-((launches.find(l=>l.tag===P[i])||{}).f||-99)>2){KILL[i]=KILL[j]=1;booms.push([X[i],Y[i],.35,26])}continue}
+// water on something red hot cools it down and heats up
+if(a===FROST&&isWat[b]&&Math.random()<.03){M[j]=b===GWATER?GICE:ICE;count('icy',1,200)}else if(b===FROST&&isWat[a]&&Math.random()<.03){M[i]=a===GWATER?GICE:ICE;count('icy',1,200)}
+if((isWat[a]||isIce[a])&&T[j]>.14&&!liq[b]&&Math.random()<.06)quench(i,j);else if((isWat[b]||isIce[b])&&T[i]>.14&&!liq[a]&&Math.random()<.06)quench(j,i);
+else if(isIce[a]&&isWat[b]&&T[j]>.3&&Math.random()<.02)melt(i,j);else if(isIce[b]&&isWat[a]&&T[i]>.3&&Math.random()<.02)melt(j,i);
+const ma=ms[a],mb=ms[b],mr=ma*mb/(ma+mb),o=D-d,rx=VX[j]-VX[i],ry=VY[j]-VY[i],vn=rx*ux+ry*uy;let f;
+if(o>0){if(arena&&P[i]!==P[j]&&P[i]&&P[j]&&vn<-.9){const q=Math.min(.3,vn*vn*.07);hurt(i,q);hurt(j,q)}const rub=a===RUB||b===RUB,jel=a===JELLY||b===JELLY||rub;f=KS*o-(rub?.025:jel?.12:CN)*vn;if(f<-.8)f=-.8;
+let vt=-rx*uy+ry*ux-(W[i]+W[j])*d*.5;const hot=Math.max(T[i],T[j]),c=Math.min(fr[a],fr[b])*(hot>.6?.12:1),jt=mr*c*vt*h;
+// tangential friction with spin, so a spinning planet keeps its spin
+VX[i]-=uy*jt/ma;VY[i]+=ux*jt/ma;VX[j]+=uy*jt/mb;VY[j]-=ux*jt/mb;const w=jt*d*.5;W[i]+=w/(ma*4.5);W[j]+=w/(mb*4.5);
+const v2=vn*vn,t1=T[i],t2=T[j];if(!jel){const e=(CN*v2+c*vt*vt)*h*mr;if(e>.012*mr&&!(CALM[P[i]]&&P[i]===P[j]&&v2+vt*vt<1.6)){const q=e*(arena?arena.guard?.02:.005:.035);const ha=q/ma*soak[a],hb=q/mb*soak[b];if(isWat[a]||isIce[a]){if(T[i]<CRASHWARM)T[i]=Math.min(CRASHWARM,T[i]+ha)}else T[i]+=ha;if(isWat[b]||isIce[b]){if(T[j]<CRASHWARM)T[j]=Math.min(CRASHWARM,T[j]+hb)}else T[j]+=hb;hitE+=e}}
+if(P[i]!==P[j]&&v2>2.2&&P[i]&&P[j])bhits=1;
+const dt=(T[j]-T[i])*.02*h;T[i]+=dt;T[j]-=dt;if((isWat[a]||isIce[a])&&T[i]>WARM&&t1<WARM+.01)T[i]=WARM;if((isWat[b]||isIce[b])&&T[j]>WARM&&t2<WARM+.01)T[j]=WARM}
+else{if(liq[a]||liq[b])continue;const g2=a===GLUE||b===GLUE||(a===NOG&&b===NOG)||(a===HEATER&&b===HEATER)||(a===DIA&&b===DIA)||(!MF&&((a===MAG&&(b===MAG||b===IRON))||(b===MAG&&a===IRON))),mg=(a===MAG&&(b===MAG||b===IRON))||(b===MAG&&a===IRON)||(a===SMAG&&(b===SMAG||b===IRON||b===MAG))||(b===SMAG&&(a===IRON||a===MAG));if(!g2&&!mg&&(T[i]>.6||T[j]>.6))continue;f=o*(g2?2:mg?.16:a===11||b===11?.02:.16)}
+const J=mr*f*h;VX[i]-=ux*J/ma;VY[i]-=uy*J/ma;VX[j]+=ux*J/mb;VY[j]+=uy*J/mb}}
+const hh=hsh(cx,cy);next[i]=head[hh];head[hh]=i}}
+const OUTW=new Uint8Array(64);for(const m of[VOLC,ROCKET,CANNON,HEAL])OUTW[m]=1;
+// how strong a piece is against drills, cannonballs and battle crashes
+const TOUGH=new Float32Array(64).fill(1);for(const[m,v]of[[SMAG,2],[IRON,2.2],[GOLD,1.5],[DIA,5],[NEUT,3],[RUB,2.5],[GLUE,1.6],[JELLY,1.5],[DRILL,2.5],[CANNON,1.8],[ICE,.8],[CLOUD,.4],[STEAM,.4],[SAND,.7]])TOUGH[m]=v;
+OUTW[LGUN]=1;OUTW[VINE]=1;OUTW[HONEY]=1;TOUGH[ELEC]=1.5;TOUGH[GCLOUD]=.4;TOUGH[GICE]=.8;TOUGH[GSAND]=.7;TOUGH[DIRT]=.8;TOUGH[MAGGOT]=6;TOUGH[LGUN]=1.8;TOUGH[ARMOR]=9;
+function hurt(i,p){if(Math.random()*TOUGH[M[i]]<p)KILL[i]=1}
+// magnets pull iron and other magnets from a bit away (not the ones in their own planet)
+function oldMagnets(ts){for(let i=0;i<N;i++){if(M[i]!==MAG)continue;const cx=CX[i],cy=CY[i],pi=P[i];
+for(let oy=-5;oy<=5;oy++)for(let ox=-5;ox<=5;ox++){const nx=cx+ox,ny=cy+oy;for(let j=head[hsh(nx,ny)];j>=0;j=next[j]){if(CX[j]!==nx||CY[j]!==ny||j===i)continue;const m=M[j];if(m!==IRON&&m!==MAG)continue;if(pi&&P[j]===pi)continue;
+const dx=X[j]-X[i],dy=Y[j]-Y[i],d=Math.hypot(dx,dy);if(d<D*1.05||d>36)continue;const J=.03*ts*(1-d/36)/d;VX[j]-=dx*J/ms[m];VY[j]-=dy*J/ms[m];VX[i]+=dx*J/ms[MAG];VY[i]+=dy*J/ms[MAG]}}}}
+// saves from before version 4 keep the old magnets exactly (they heat up when stuck to iron), new saves get the fix
+const magFix=()=>S&&S.v>=4;
+// magnets pull iron and other magnets from a bit away (not the ones in their own planet). Super magnets reach twice as far.
+// the pull on one piece is capped per step: a bigger kick turns into heat and melts the magnet
+function magnets(ts){const fix=magFix();if(!fix)oldMagnets(ts);let any=0;for(let i=0;i<N&&!any;i++)if(M[i]===SMAG||(fix&&M[i]===MAG))any=1;if(!any)return;const fx=new Float32Array(N),fy=new Float32Array(N);
+for(let i=0;i<N;i++){const a=M[i];if(a!==SMAG&&!(fix&&a===MAG))continue;const cx=CX[i],cy=CY[i],pi=P[i],RR=a===SMAG?72:36,c=a===SMAG?10:5;
+for(let oy=-c;oy<=c;oy++)for(let ox=-c;ox<=c;ox++){const nx=cx+ox,ny=cy+oy;for(let j=head[hsh(nx,ny)];j>=0;j=next[j]){if(CX[j]!==nx||CY[j]!==ny||j===i)continue;const m=M[j];if(m!==IRON&&m!==MAG&&m!==SMAG)continue;if(pi&&P[j]===pi)continue;
+const dx=X[j]-X[i],dy=Y[j]-Y[i],d=Math.hypot(dx,dy);if(d<D*1.05||d>RR)continue;const J=.03*(1-d/RR)/d;fx[j]-=dx*J;fy[j]-=dy*J;fx[i]+=dx*J;fy[i]+=dy*J}}}
+let px=0,py=0,mt=0;for(let i=0;i<N;i++){if(!fx[i]&&!fy[i])continue;const w=ms[M[i]],v=Math.hypot(fx[i],fy[i])/w,q=v>.06?.06/v:1;fx[i]*=q;fy[i]*=q;px+=fx[i];py+=fy[i];mt+=w}
+// give back what the cap took from one side only, so magnets can not push themselves along
+if(mt)for(let i=0;i<N;i++)if(fx[i]||fy[i]){const w=ms[M[i]];VX[i]+=(fx[i]/w-px/mt)*ts;VY[i]+=(fy[i]/w-py/mt)*ts}}
+function quench(w,h){// water and ice take heat from anything hot they touch; it only boils (in chem) once it is really hot itself
+const t=T[h],ice=isIce[M[w]];T[h]=Math.max(.05,t-(ice?.2:.16));if(T[w]<WARM&&T[w]<t)T[w]=Math.min(WARM,t,T[w]+(ice?.08:.2)*Math.min(1,t*2));if(M[h]===LAVA&&T[h]<.5){M[h]=ROCK;T[h]=Math.min(T[h],.3)}
+// the hotter the thing is, the faster ice next to it melts
+if(ice&&t>.3&&Math.random()<t*.6){M[w]=M[w]===GICE?GWATER:WATER;T[w]=Math.min(T[w],.2)}}
+// warm water melts the ice next to it, and gets colder from that
+function melt(i,w){M[i]=M[i]===GICE?GWATER:WATER;T[i]=.05;T[w]*=.5}
+function uni(i,j){const a=find(i),b=find(j);if(a!==b)uf[a]=b}
+// neighbours in space become neighbours in memory: much faster with many pieces
+function tidy(){const k=new Float64Array(N);for(let i=0;i<N;i++)k[i]=((Math.floor(Y[i]/CS)+4096)*8192+Math.floor(X[i]/CS)+4096)*1048576+i;k.sort();const o=new Int32Array(N);for(let i=0;i<N;i++)o[i]=k[i]%1048576;for(const a of[X,Y,VX,VY,W,T,GX,GY,HX,HZ,M,P,NB,AGE]){const b=a.slice(0,N);for(let i=0;i<N;i++)a[i]=b[o[i]]}}
+function step(ts){frame++;if(N>2500&&N<1e6&&frame%20===0)tidy();hitE=0;bhits=0;buildTree();let px=0,py=0;
+const t0=performance.now();
+// with a lot of pieces, each piece gets its gravity refreshed every 2nd-4th frame
+for(let i=0;i<N;i++){if((i+frame)%gk===0||(GX[i]===0&&GY[i]===0)){field(X[i],Y[i]);GX[i]=gx;GY[i]=gy}AX[i]=GX[i];AY[i]=GY[i];const m=M[i];
+if(m===FLOATY){AX[i]*=-1;AY[i]*=-1}else if(m===ROCKET){const q=Math.hypot(HX[i],HZ[i]);if(q>.6&&VX[i]*VX[i]+VY[i]*VY[i]<49){AX[i]+=HX[i]/q*.45;AY[i]+=HZ[i]/q*.45}}}
+if(!bodies.length&&N&&tmass){for(let i=0;i<N;i++){if(M[i]===NOG)continue;px+=GX[i]*ms[M[i]];py+=GY[i]*ms[M[i]]}px/=tmass;py/=tmass;for(let i=0;i<N;i++){AX[i]-=px;AY[i]-=py}}
+if(arena)stepArena(ts);else{if(drv)stepDrive(ts);for(const e of ents)if(e.k==='chain')stepChain(e,ts)}for(let i=0;i<N;i++)if(M[i]===NOG)AX[i]=AY[i]=0;
+useTool(ts);const an=frame%15===0;const SUB=gk>2?2:3,h=ts/SUB;
+for(let s=0;s<SUB;s++){const last=an&&s===SUB-1;if(last)for(let i=0;i<N;i++)uf[i]=i;contacts(h,last);
+for(let i=0;i<N;i++){VX[i]+=AX[i]*h;VY[i]+=AY[i]*h;const v=VX[i]*VX[i]+VY[i]*VY[i];if(v>196){const q=14/Math.sqrt(v);VX[i]*=q;VY[i]*=q}X[i]+=VX[i]*h;Y[i]+=VY[i]*h}}
+magnets(ts);stepBodies(ts);chem(ts);stepEnts(ts);if(an)analyse();
+let nb=0;while(booms.length&&nb++<14)blast(...booms.shift());if(booms.length>300)booms.length=300;
+if(!arena)score(ts);if(bhits){goal('crash');for(const l of launches)if(frame-l.f>0)l.hit=1}
+if(hitE>25){shake=Math.min(9,shake+hitE*.012);sfx('boom',Math.min(1,hitE/400))}
+if(shower>0){shower-=ts;if(Math.random()<.09*ts){const c=big();if(c){const a=Math.random()*6.283;meteor(c.x+Math.cos(a)*700,c.y+Math.sin(a)*700,c.x+(Math.random()-.5)*c.r*2,c.y+(Math.random()-.5)*c.r*2,7)}}}
+sweep();if(an)recentre();if(frame%180===0)snap(1);stepMs+=(performance.now()-t0-stepMs)*.05;if(frame%40===0){if(stepMs>11&&gk<4)gk++;else if(stepMs<5&&gk>1)gk--}}
+// keep the heaviest thing near 0,0 so a drifting planet never reaches the edge of the world
+function recentre(){const b=big();if(arena||!b||Math.hypot(b.x,b.y)<600)return;const ox=b.x,oy=b.y;if(held){held.x-=ox;held.y-=oy}for(let i=0;i<N;i++){X[i]-=ox;Y[i]-=oy}for(const e of ents){if(e.seg)for(const q of e.seg){q[0]-=ox;q[1]-=oy}if(e.x2!=null){e.x2-=ox;e.y2-=oy}if(e.tx!=null){e.tx-=ox;e.ty-=oy}for(const q of[e.a,e.b])if(q&&q.r){q.x-=ox;q.y-=oy}}for(const l of[clusters,bodies,trackers,fx,ents])for(const q of l){q.x-=ox;q.y-=oy}for(const q of booms){q[0]-=ox;q[1]-=oy}if(drv){drv.x-=ox;drv.y-=oy}cam.x-=ox;cam.y-=oy;ptr.x-=ox;ptr.y-=oy;ptr.sx-=ox;ptr.sy-=oy}
+function stepBodies(ts){for(const b of bodies){field2(b);b.vx+=gx*ts;b.vy+=gy*ts}
+for(const b of bodies){b.x+=b.vx*ts;b.y+=b.vy*ts;b.r=b.k==='sun'?50+Math.sqrt(b.m)*.35:8+Math.sqrt(b.m)*.28;const r2=b.r*b.r,hr=b.r+260;
+for(let i=0;i<N;i++){const dx=X[i]-b.x,dy=Y[i]-b.y,d2=dx*dx+dy*dy;if(d2<r2){if(KILL[i])continue;KILL[i]=1;const m=ms[M[i]];b.vx+=(VX[i]-b.vx)*m/b.m;b.vy+=(VY[i]-b.vy)*m/b.m;b.m+=m;
+if(b.k==='sun'){count('sunfood',1,200);if(M[i]===ANTI)b.m=Math.max(300,b.m-60)}else count('holefood',1,400)}
+else if(b.k==='sun'&&d2<hr*hr){const d=Math.sqrt(d2)-b.r;T[i]+=ts*.016*(1-d/260)*(1-d/260)}}}
+for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){const a=bodies[i],b=bodies[j];if(Math.hypot(a.x-b.x,a.y-b.y)<Math.max(a.r,b.r)){const keep=a.k==='hole'?a:b.k==='hole'?b:a,o=keep===a?b:a,m=a.m+b.m;
+keep.vx=(a.vx*a.m+b.vx*b.m)/m;keep.vy=(a.vy*a.m+b.vy*b.m)/m;keep.m=m;bodies.splice(bodies.indexOf(o),1);booms.push([o.x,o.y,2.5,o.r+200]);shake=10;sfx('boom',1);j=i}}
+bodies=bodies.filter(b=>Math.abs(b.x)<LIM*1.5&&Math.abs(b.y)<LIM*1.5)}
+function field2(b){const s=bodies;bodies=s.filter(q=>q!==b);noWind=true;field(b.x,b.y);noWind=false;bodies=s}
+function blast(x,y,p,r,cold){fx.push({x,y,r,t:0});const r2=r*r;for(let i=0;i<N;i++){const dx=X[i]-x,dy=Y[i]-y,d2=dx*dx+dy*dy;if(d2<r2){const d=Math.sqrt(d2)||1,q=1-d/r;VX[i]+=dx/d*p*q;VY[i]+=dy/d*p*q;if(cold)continue;const t=T[i]+.22*p*q;T[i]=(isWat[M[i]]||isIce[M[i]])?Math.max(T[i],Math.min(WARM,t)):t}}const ap=Math.abs(p);shake=Math.min(9,shake+ap*.5);sfx('boom',Math.min(1,ap/3))}
+const m0=m=>m!==LAVA;
+// clock bombs of one planet share one clock. ckN, ckX, ckY: how many there are and where
+const ckT=new Float32Array(256),ckN=new Int32Array(256),ckX=new Float64Array(256),ckY=new Float64Array(256);let ez=0;
+function clocks(ts){for(let p=0;p<256;p++){if(!ckN[p]){ckT[p]=0;continue}const a=Math.floor(ckT[p]/60);ckT[p]+=ts;if(ckT[p]<FUSE&&Math.floor(ckT[p]/60)>a)sfx('pop',.25)}}
+// Electric zaps the nearest other planet, and the lightning jumps on up to 3 times
+function electric(i){if(ez>=2)return;const own=P[i];if(arena&&(arena.over||own<1||(!arena.guard&&own>2)))return;const ok=arena?null:new Set(clusters.filter(c=>c.n>=8&&c.tag!==own).map(c=>c.tag));if(ok&&!ok.size)return;ez++;
+let x=X[i],y=Y[i];const pts=[[x,y]];for(let k=0;k<4;k++){let b=-1,bd=k?110*110:170*170;const lo=k?28*28:0;
+for(let j=0;j<N;j++){const t=P[j];if(t===own||!t||KILL[j]||(ok&&!ok.has(t)))continue;const d=(X[j]-x)**2+(Y[j]-y)**2;if(d<bd&&d>=lo&&!pts.some((q,n)=>n&&(q[0]-X[j])**2+(q[1]-Y[j])**2<500)){bd=d;b=j}}
+if(b<0)break;const d=Math.sqrt(bd)||1;VX[b]+=(X[b]-x)/d*.6;VY[b]+=(Y[b]-y)/d*.6;pts.push([(x+X[b])/2+(Math.random()-.5)*d*.3,(y+Y[b])/2+(Math.random()-.5)*d*.3],[X[b],Y[b]]);x=X[b];y=Y[b];
+if(arena)hurt(b,.5);else{const t=T[b]+.5;T[b]=WET[M[b]]?Math.max(T[b],Math.min(WARM,t)):t;count('shock',1,100)}}
+if(pts.length>1){bolts.push({pts,t:4,c:'255,240,90',w:4});sfx('zap',.12)}}
+function chem(ts){const cool=1-.0016*ts;ez=0;magN=0;for(let i=0;i<N;i++)if(M[i]===MAGGOT)magN++;ckN.fill(0);ckX.fill(0);ckY.fill(0);
+for(let i=0;i<N;i++){let t=T[i]*cool;if(arena&&m0(M[i]))t*=.99;if(t>1.6)t=1.6;T[i]=t;const m=M[i];
+if(Math.abs(X[i])>LIM||Math.abs(Y[i])>LIM){KILL[i]=1;continue}
+if(isWat[m]){if(t>.9){M[i]=STEAM;count('boil',1,100)}else if(t<=WARM)T[i]=t*(1-.004*ts)}
+else if(isIce[m]){if(t>.4&&Math.random()<.003*ts){M[i]=m===GICE?GWATER:WATER;T[i]=t*.6}}
+else if(m===STEAM){T[i]=t*(1-.004*ts);if(t<.45&&Math.random()<.03)M[i]=WATER}
+else if(m===GRASS||m===CITY){if(t>.32)M[i]=ROCK}
+else if(m===LAVA){if(t<.35)M[i]=ROCK}
+else if(m===DYN){if(t>.3&&!KILL[i]){KILL[i]=1;booms.push([X[i],Y[i],2.2,48])}}
+else if(m===URAN){if(t>.45&&!KILL[i]){KILL[i]=1;if(Math.random()<.25)booms.push([X[i],Y[i],4.5,130])}}
+else if(m===OIL){if(t>.25){T[i]=1.1;if(Math.random()<.012*ts){KILL[i]=1;count('burn',1,100)}}}
+else if(m===FOREST){if(t>.25){T[i]=.95;if(Math.random()<.009*ts){M[i]=ROCK;count('burn',1,100)}}}
+else if(m===DIA)T[i]*=.9;
+else if(m===HEATER)T[i]=1;
+else if(m===FROST)T[i]=0;
+else if(m===SPARK){if(Math.random()<.025*ts)KILL[i]=1}
+else if(m===FIRE){if(t>.15&&!KILL[i]){KILL[i]=1;const hue=Math.random();for(let k=0;k<14;k++){const a=k/14*6.283+Math.random()*.3,v=2.2+Math.random()*1.8;add(X[i],Y[i],VX[i]+Math.cos(a)*v,VY[i]+Math.sin(a)*v,SPARK,0,0,(hue+Math.random()*.15)%1)}booms.push([X[i],Y[i],.9,34]);count('boom',1,50);sfx('pop',.4)}}
+else if(m===CORN){if(t>.3&&Math.random()<.08*ts){const a=Math.random()*6.283,ux=Math.cos(a),uy=Math.sin(a);M[i]=POPPED;T[i]=.1;add(X[i]+ux*4,Y[i]+uy*4,VX[i]+ux*1.2,VY[i]+uy*1.2,POPPED,.1,P[i],0);VX[i]-=ux*1.2;VY[i]-=uy*1.2;count('pop',1,100);sfx('pop',.3)}}
+else if(m===EGG){if(t>.75)M[i]=ROCK;else{AGE[i]+=ts;if(AGE[i]>=HATCH&&!KILL[i]&&magN<200&&(frame+i)%6===0&&jellyNear(i)){magN++;M[i]=MAGGOT;AGE[i]=0;count('hatch',1,10);sfx('pop',.5)}}}
+else if(m===MAGGOT)maggot(i,ts);
+else if(m===GOO){if(t>.45)M[i]=ROCK}
+else if(m===VIRUS){if(t>.35)M[i]=ROCK;else if(!arena&&Math.random()<.0008*ts)KILL[i]=1}
+// only the tip of a vine grows. What it leaves behind is wood, and every tip stops some day
+else if(m===VINE){if(t>.3){M[i]=FOREST;T[i]=.5}else if(!arena&&NB[i]>0&&NB[i]<5&&Math.random()<.02*ts){const q=Math.hypot(HX[i],HZ[i]);if(q>.4){const ux=-HX[i]/q,uy=-HZ[i]/q,a=(Math.random()-.5)*1.5,l=Math.hypot(1,a),z=Math.random();add(X[i]+(ux-uy*a)/l*D,Y[i]+(uy+ux*a)/l*D,VX[i],VY[i],z<.1?FOREST:VINE,0,P[i],W[i]);if(z<.93)M[i]=FOREST;count('vine',1,200)}}}
+else if(m===CBALL){if(Math.random()<.005*ts)KILL[i]=1}
+else if(m===ELEC){if(NB[i]<6&&Math.random()<.005*ts)electric(i)}
+else if(m===CLOCK){const p=P[i];ckN[p]++;ckX[p]+=X[i];ckY[p]+=Y[i];if(ckT[p]>=FUSE&&!KILL[i]&&Math.random()<.1*ts){KILL[i]=1;booms.push([X[i],Y[i],2.8,60]);count('tick',1,50)}}
+else if(m===HONEY){if(t>.4)M[i]=ROCK;else if(NB[i]<6&&Math.random()<.004*ts){const q=Math.hypot(HX[i],HZ[i]);if(q>.6&&ents.filter(e=>e.k==='bee'&&(!arena||e.own===P[i])).length<(arena?8:30)){const ux=-HX[i]/q,uy=-HZ[i]/q;ents.push({k:'bee',x:X[i]+ux*9,y:Y[i]+uy*9,vx:VX[i]+ux*2,vy:VY[i]+uy*2,life:arena?600:1200,own:P[i],t:-1,tt:20,o:Math.random()*60|0});count('bees',1,30)}}}
+else if(m===LGUN){if(NB[i]<6&&Math.random()<.011*ts)zap(i)}
+else if(m===CANNON){if(NB[i]<6&&Math.random()<.007*ts)shoot(i)}
+// a healer on the surface grows about 4 new rocks, then it is used up
+else if(m===HEAL){if(NB[i]<6&&t<.5&&Math.random()<.02*ts){const q=Math.hypot(HX[i],HZ[i]);if(q>.6){const ux=-HX[i]/q,uy=-HZ[i]/q,a=(Math.random()-.5)*1.6;add(X[i]+(ux-uy*a)*D,Y[i]+(uy+ux*a)*D,VX[i],VY[i],ROCK,0,P[i],W[i]);if(Math.random()<.25)M[i]=ROCK}}}
+else if(m===VOLC&&NB[i]<6&&Math.random()<.012*ts){const q=Math.hypot(HX[i],HZ[i]);if(q>.6){const ux=-HX[i]/q,uy=-HZ[i]/q,v=1.6+Math.random()*1.6,a=(Math.random()-.5)*1.1;add(X[i]+ux*8,Y[i]+uy*8,VX[i]+(ux-uy*a)*v,VY[i]+(uy+ux*a)*v,LAVA,1.2,arena?0:P[i],0);count('lava',1,100);if(Math.random()<.015)M[i]=ROCK}}}
+// green clouds, water, ice and sand make the eggs near them hatch 10% faster
+if(frame%15===0){const gc=[];for(let i=0;i<N;i++)if(isGreen[M[i]])gc.push(i);if(gc.length)for(let i=0;i<N;i++)if(M[i]===EGG&&gc.some(j=>(X[i]-X[j])**2+(Y[i]-Y[j])**2<3600))AGE[i]+=1.5*ts}
+clocks(ts);
+// life: grass spreads over cool ground near water, cities grow on grass
+if(N)for(let k=0;k<14;k++){const i=Math.random()*N|0,m=M[i];if(T[i]>.2||NB[i]>=6||NB[i]<2)continue;
+if(m===ROCK||isSand[m]||m===DIRT){const n=near(i);if(n.g&&n.w)M[i]=GRASS}
+else if(m===GRASS&&Math.random()<.08&&near(i).f)M[i]=FOREST;
+else if(m===GRASS&&Math.random()<.025){const n=near(i);if(n.g>1&&n.c<2){M[i]=CITY;count('city',1,20);count('people',1,50)}}}}
+// cannons fire at another planet if they point at it
+function shoot(i){const q=Math.hypot(HX[i],HZ[i]);if(q<.6)return;const ux=-HX[i]/q,uy=-HZ[i]/q;let tx=0,ty=0,tv=null,bd=650;
+const look=c=>{const dx=c.x-X[i],dy=c.y-Y[i],d=Math.hypot(dx,dy)||1;if(d<bd&&(dx*ux+dy*uy)/d>.6){bd=d;tv=c;tx=dx/d;ty=dy/d}};
+if(arena&&arena.guard){if(P[i]===1)for(const c of arena.foes)look({x:c.x+c.vx*c.d/6,y:c.y+c.vy*c.d/6})}else if(arena){if(!arena.over&&(P[i]===1||P[i]===2))look(arena.p[P[i]===1?1:0])}else for(const c of clusters)if(c.n>=30&&c.tag!==P[i])look(c);
+if(!tv)return;const v=6,s=(Math.random()-.5)*.16;add(X[i]+ux*9,Y[i]+uy*9,VX[i]+(tx-ty*s)*v,VY[i]+(ty+tx*s)*v,CBALL,0,P[i],0);VX[i]-=tx*.3;VY[i]-=ty*.3;sfx('pop',.25)}
+// a laser gun burns away one piece of the closest enemy it points at
+function zap(i){const q=Math.hypot(HX[i],HZ[i]);if(q<.6)return;const ux=-HX[i]/q,uy=-HZ[i]/q,R=340,own=P[i];let b=-1,bd=R*R;
+if(arena&&(arena.over||own<1||(!arena.guard&&own>2)))return;
+const ok=arena?null:new Set(clusters.filter(c=>c.n>=8&&c.tag!==own).map(c=>c.tag));
+for(let j=0;j<N;j++){const t=P[j];if(t===own||!t||KILL[j]||(ok&&!ok.has(t)))continue;const dx=X[j]-X[i],dy=Y[j]-Y[i],d=dx*dx+dy*dy;if(d<bd&&dx*ux+dy*uy>.35*Math.sqrt(d)){bd=d;b=j}}
+if(b<0)return;hurt(b,1.2);bolts.push({pts:[[X[i],Y[i]],[X[b],Y[b]]],t:7,c:'255,70,90',w:3});sfx('zap',.1)}
+function near(i){let g=0,w=0,c=0,f=0;for(let oy=-2;oy<=2;oy++)for(let ox=-2;ox<=2;ox++){const nx=CX[i]+ox,ny=CY[i]+oy;for(let j=head[hsh(nx,ny)];j>=0;j=next[j])if(CX[j]===nx&&CY[j]===ny&&j!==i){const m=M[j];if(m===GRASS||m===CITY)g++;if(isWat[m]||isIce[m])w++;if(m===CITY)c++;if(m===FOREST)f++}}return{g,w,c,f}}
+// groups of touching pieces, used for goals, orbits and the camera
+function analyse(){const mp=new Map();cities=0;
+for(let i=0;i<N;i++){if(KILL[i])continue;if(M[i]===CITY)cities++;const r=find(i),m=ms[M[i]];let c=mp.get(r);if(!c)mp.set(r,c={n:0,m:0,x:0,y:0,t:0,vx:0,vy:0,hn:0,ht:0,nu:0,tag:P[i]});c.n++;if(M[i]===NEUT)c.nu++;if(M[i]!==LAVA&&!WET[M[i]]){c.hn++;c.ht+=T[i]}c.m+=m;c.x+=X[i]*m;c.y+=Y[i]*m;c.vx+=VX[i]*m;c.vy+=VY[i]*m;c.t+=T[i]}
+let loose=[];clusters=[];for(const c of mp.values()){c.x/=c.m;c.y/=c.m;c.vx/=c.m;c.vy/=c.m;c.t/=c.n;c.r=Math.sqrt(c.n)*3.2;if(c.n>=8)clusters.push(c);else if(c.n<5)loose.push(c)}
+clusters.sort((a,b)=>b.m-a.m);const g=clusters[0];
+if(N>=5000)goal('many');if(clusters.filter(c=>c.n>=80).length>=5)goal('five');if(clusters.filter(c=>c.n>=15).length>=6)goal('pieces');if(g&&g.n>=2000)goal('big');if(clusters.some(c=>c.hn>=150&&c.ht/c.hn>.7))goal('melt');if(clusters.some(c=>c.nu>=100))goal('dense');
+if(g&&g.n>=80){let q=0;for(const c of loose){const d=Math.hypot(c.x-g.x,c.y-g.y),v=(c.vx-g.vx)**2+(c.vy-g.vy)**2;if(d>g.r*1.12&&d<g.r*6&&v<2*G*g.m/d)q+=c.n}ringT=q>=60?ringT+1:0;if(ringT>=28)goal('ring')}else ringT=0;
+// orbits
+const old=trackers;trackers=[];for(const c of clusters){let host=null,bf=0;for(const b of bodies){const f=b.m/((b.x-c.x)**2+(b.y-c.y)**2);if(b.m>2*c.m&&f>bf){bf=f;host=b}}
+for(const o of clusters)if(o!==c&&o.m>2*c.m&&o.n>=80){const f=o.m/((o.x-c.x)**2+(o.y-c.y)**2);if(f>bf){bf=f;host=o}}
+if(!host)continue;const a=Math.atan2(c.y-host.y,c.x-host.x),key=host.k?'b'+host.id:'c';let best=null,bd=190;for(const t of old){const d=Math.hypot(t.x+t.vx*15-c.x,t.y+t.vy*15-c.y);if(!t.used&&t.key===key&&d<bd&&Math.abs(t.n-c.n)<t.n*.4+3){bd=d;best=t}}
+let acc=0;if(best){best.used=1;let da=a-best.a;if(da>Math.PI)da-=6.283185;if(da<-Math.PI)da+=6.283185;acc=best.acc+da}
+if(Math.abs(acc)>6.2&&c.tag<251)goal('orbit');trackers.push({x:c.x,y:c.y,vx:c.vx,vy:c.vy,n:c.n,a,acc,key})}
+// spun apart?
+for(const l of launches){const age=frame-l.f;if(l.spin>=.02&&!l.hit&&age>90&&age<900){const ct=new Map();let bst=0,tot=0;for(let i=0;i<N;i++)if(P[i]===l.tag){tot++;const r=find(i),v=(ct.get(r)||0)+1;ct.set(r,v);if(v>bst)bst=v}if(tot>l.n*.6&&bst<tot*.75)goal('spin')}}
+launches=launches.filter(l=>frame-l.f<900)}
+const DIG=new Uint8Array(64);for(const m of[ROCK,DIRT,GRASS,IRON])DIG[m]=1;
+function around(x,y,c,f){const cx=Math.floor(x/CS),cy=Math.floor(y/CS);for(let a=cy-c;a<=cy+c;a++)for(let b=cx-c;b<=cx+c;b++)for(let j=head[hsh(b,a)];j>=0;j=next[j])if(CX[j]===b&&CY[j]===a&&!KILL[j])f(j,Math.hypot(X[j]-x,Y[j]-y))}
+// a maggot is a tile. It changes places with the tile it eats (rock, dirt, grass, iron) and leaves jelly behind.
+// Every 30 seconds it has a 50% chance to lay an egg. AGE is its clock, and -1 means an egg is ready.
+// In a battle it only eats the other planet. At most 200 maggots live at once
+let magN=0;
+function jellyNear(i){let y=false;around(X[i],Y[i],3,(j,d)=>{if(M[j]===JELLY&&d<20)y=true});return y}
+function maggot(i,ts){if(KILL[i])return;const own=P[i],nb=[];let foe=-1;
+if(!arena&&AGE[i]>=0){AGE[i]+=ts;if(AGE[i]>=1800)AGE[i]=magN<200&&Math.random()<.5?-1:0}
+around(X[i],Y[i],2,(j,d)=>{if(j===i||d>8.4)return;if(arena&&P[j]!==own){if(M[j]!==CBALL&&(foe<0||DIG[M[j]]))foe=j}else if(M[j]!==GHOST&&M[j]!==SPARK&&M[j]!==CBALL&&M[j]!==ANTI)nb.push(j)});
+if((frame+i)%10===0)around(X[i],Y[i],6,(j,d)=>{if(GREEN[M[j]]&&d<42)M[j]=GREEN[M[j]]});
+if(foe>=0){VX[i]+=(VX[foe]-VX[i])*.1*ts;VY[i]+=(VY[foe]-VY[i])*.1*ts;if(DIG[M[foe]]&&Math.random()<.015*ts)hurt(foe,1);return}
+const go=Math.random()<ts/9;if(nb.length>4&&!go)return;
+if(!arena){const eat=nb.filter(j=>DIG[M[j]]);if(eat.length){if(go)crawl(i,eat[Math.random()*eat.length|0],AGE[i]<0?EGG:JELLY);return}
+if(AGE[i]<0&&go){const j=nb.find(j=>M[j]===JELLY);if(j!=null){M[j]=EGG;AGE[j]=0;T[j]=Math.min(T[j],.1);AGE[i]=0;return}}}
+let b=-1,bd=1e18;for(let q=0;q<40;q++){const j=Math.random()*N|0;if(j===i||KILL[j]||(arena&&(P[j]===own||!P[j])))continue;const d=((X[j]-X[i])**2+(Y[j]-Y[i])**2)*(DIG[M[j]]?1:400);if(d<bd){bd=d;b=j}}if(b<0)return;
+const dx=X[b]-X[i],dy=Y[b]-Y[i],d=Math.hypot(dx,dy)||1;let n=-1,nd=.3;for(const j of nb){if(M[j]===MAGGOT)continue;const ex=X[j]-X[i],ey=Y[j]-Y[i],q=(ex*dx+ey*dy)/(Math.hypot(ex,ey)||1)/d;if(q>nd){nd=q;n=j}}
+if(n>=0){if(go)crawl(i,n,M[n]);return}
+// nothing to crawl on that way: fly to the next food
+if(nb.length<5){const rv=arena?[0,0]:refV(),v=arena?3:1.8;VX[i]+=(rv[0]+dx/d*v-VX[i])*.12*ts;VY[i]+=(rv[1]+dy/d*v-VY[i])*.12*ts}}
+function crawl(i,j,left){const a=AGE[i];AGE[i]=left===EGG&&M[j]!==EGG?0:AGE[j];M[i]=left;if(left===EGG)T[i]=Math.min(T[i],.1);AGE[j]=left===EGG&&M[j]!==EGG?0:a;M[j]=MAGGOT}
+const NEWENT={
+// bees plant flowers on bare ground. In a battle they sting the other planet instead
+bee(e,ts){e.tt-=ts;if(e.t>=N)e.t=-1;if(N&&e.tt<=0){e.tt=90;e.t=-1;for(let q=0;q<14;q++){const j=Math.random()*N|0,m=M[j],p=P[j];if(arena?p>0&&p!==e.own&&m!==CBALL&&(arena.guard||p<3):(m===ROCK||isSand[m]||m===DIRT||m===GRASS)&&T[j]<.2&&NB[j]<6||m===HONEY){e.t=j;break}}}
+const rv=arena?[0,0]:refV();let wx=rv[0]+Math.sin(frame*.11+e.o)*1.2,wy=rv[1]+Math.cos(frame*.13+e.o)*1.2;if(e.t>=0){const dx=X[e.t]-e.x,dy=Y[e.t]-e.y,d=Math.hypot(dx,dy)||1;wx+=dx/d*3;wy+=dy/d*3;
+if(d<10){const j=e.t,m=M[j];e.t=-1;e.tt=Math.min(e.tt,25);if(arena){if(P[j]!==e.own&&m!==CBALL){hurt(j,1);e.life=0}}else if(m===ROCK||isSand[m]||m===DIRT||m===GRASS)M[j]=FOREST}}
+e.vx+=(wx-e.vx)*.09*ts;e.vy+=(wy-e.vy)*.09*ts;e.x+=e.vx*ts;e.y+=e.vy*ts},
+hammer(e,ts){e.x+=e.vx*ts;e.y+=e.vy*ts;if(e.hit||e.life>12)return;e.hit=1;let n=0;const ux=Math.cos(e.a),uy=Math.sin(e.a);for(let i=0;i<N;i++){const d=Math.hypot(X[i]-e.x,Y[i]-e.y);if(d<85){n++;const f=9*(1-d/95);VX[i]+=ux*f;VY[i]+=uy*f}}booms.push([e.x-ux*20,e.y-uy*20,3.2,130]);shake=9;sfx('boom',1);if(n>=5)count('hammer',1,10)},
+twister(e,ts){let c=null,bd=1e9;for(const q of clusters){if(q.n<30)continue;const d=Math.hypot(q.x-e.x,q.y-e.y)-q.r;if(d<bd){bd=d;c=q}}if(!c){e.x+=e.vx*ts;e.y+=e.vy*ts;return}
+if(e.a==null)e.a=Math.atan2(e.y-c.y,e.x-c.x);e.a+=e.s*ts*.9/(c.r+20);const tx=c.x+Math.cos(e.a)*(c.r+6),ty=c.y+Math.sin(e.a)*(c.r+6);e.vx=c.vx;e.vy=c.vy;e.x+=((tx-e.x)*.08+c.vx)*ts;e.y+=((ty-e.y)*.08+c.vy)*ts;const ux=Math.cos(e.a),uy=Math.sin(e.a),w=Math.sin(frame*.35)*.35;
+for(let i=0;i<N;i++){const dx=X[i]-e.x,dy=Y[i]-e.y,h=dx*ux+dy*uy,q=-dx*uy+dy*ux;if(h<-16||h>90||Math.abs(q)>16+Math.max(0,h)*.35)continue;const v=(VX[i]-c.vx)*ux+(VY[i]-c.vy)*uy;if(v<4){VX[i]+=(ux*.3-uy*(w-q*.012))*ts;VY[i]+=(uy*.3+ux*(w-q*.012))*ts;if(v<1.5&&v+.3*ts>=1.5)count('twist',1,300)}}},
+dragon(e,ts,c){e.fire=0;const rv=refV();if(!c){e.x+=e.vx*ts;e.y+=e.vy*ts}else{e.a+=.009*ts;const R=c.r+125+Math.sin(frame*.03)*18,tx=c.x+Math.cos(e.a)*R,ty=c.y+Math.sin(e.a)*R,ox=e.x,oy=e.y;let mx=(tx-e.x)*.05,my=(ty-e.y)*.05;const v=Math.hypot(mx,my);if(v>5){mx*=5/v;my*=5/v}e.x+=(mx+rv[0])*ts;e.y+=(my+rv[1])*ts;e.vx=rv[0];e.vy=rv[1];e.h=Math.atan2(my,mx);
+const dx=c.x-e.x,dy=c.y-e.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;e.b=Math.atan2(dy,dx);if(e.life%260<120&&v<5){e.fire=1;sfx('zap',.06);for(let i=0;i<N;i++){const px=X[i]-e.x,py=Y[i]-e.y,q=Math.hypot(px,py);if(q>240||px*ux+py*uy<q*.95)continue;if(WET[M[i]]){if(T[i]<WARM)T[i]=Math.min(WARM,T[i]+.02*ts)}else{const o=T[i];T[i]+=.045*(1-q/260)*ts;if(o<.6&&T[i]>=.6)count('toast',1,300)}}}}
+for(const q of e.seg){q[0]+=rv[0]*ts;q[1]+=rv[1]*ts}const h=e.seg[0];if(!h||Math.hypot(h[0]-e.x,h[1]-e.y)>7){e.seg.unshift([e.x,e.y]);if(e.seg.length>22)e.seg.pop()}}};
+function stepEnts(ts){for(const e of ents){e.life-=ts;const c=big();
+if(e.k==='worm'){if(N&&(e.t===undefined||(e.tt-=ts)<0)){e.t=Math.random()*N|0;e.tt=70}const i=Math.min(e.t||0,N-1),rv=refV();let dx=0,dy=0;if(N&&e.life>60){dx=X[i]-e.x;dy=Y[i]-e.y}else{dx=e.vx;dy=e.vy}const d=Math.hypot(dx,dy)||1,w=Math.sin(e.life*.09)*.9;
+const tx=(dx-dy*w)/d*3.2,ty=(dy+dx*w)/d*3.2;e.vx+=(tx-e.vx)*.06*ts;e.vy+=(ty-e.vy)*.06*ts;e.x+=(e.vx+rv[0])*ts;e.y+=(e.vy+rv[1])*ts;for(const q of e.seg){q[0]+=rv[0]*ts;q[1]+=rv[1]*ts}
+const h=e.seg[0];if(!h||Math.hypot(h[0]-e.x,h[1]-e.y)>9){e.seg.unshift([e.x,e.y]);if(e.seg.length>30)e.seg.pop()}
+for(let j=0;j<N;j++){const ax=X[j]-e.x,ay=Y[j]-e.y;if(ax*ax+ay*ay<230&&!KILL[j]&&M[j]!==DIA){KILL[j]=1;count('wormfood',1,500)}}}
+else if(e.k==='ufo'&&c){e.a+=.012*ts;const R=c.r+120,tx=c.x+Math.cos(e.a)*R,ty=c.y+Math.sin(e.a)*R;e.x+=((tx-e.x)*.06+(c.vx||0))*ts;e.y+=((ty-e.y)*.06+(c.vy||0))*ts;e.beam=0;
+if(e.life%110<45){const dx=c.x-e.x,dy=c.y-e.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;let hit=1e9;for(let p=0;p<2;p++)for(let j=0;j<N;j++){const s=(X[j]-e.x)*uy-(Y[j]-e.y)*ux;if(s>7||s<-7)continue;const q=(X[j]-e.x)*ux+(Y[j]-e.y)*uy;if(q<0)continue;if(!p)hit=Math.min(hit,q);else if(q<hit+26){T[j]+=.1*ts;if(T[j]>1.2&&Math.random()<.12)KILL[j]=1}}if(hit<1e8)e.beam=hit;sfx('zap',.12)}}
+else if(e.k==='portal'){const rv=refV();e.x+=rv[0]*ts;e.y+=rv[1]*ts;e.life=1e9;if(e.x2==null)continue;e.x2+=rv[0]*ts;e.y2+=rv[1]*ts;
+// a piece that goes in one side comes out of the other, moving away from it
+for(const[ax,ay,bx,by]of[[e.x,e.y,e.x2,e.y2],[e.x2,e.y2,e.x,e.y]])for(let j=0;j<N;j++){const dx=X[j]-ax,dy=Y[j]-ay;if(dx*dx+dy*dy>=484||KILL[j])continue;let vx=VX[j]-rv[0],vy=VY[j]-rv[1],v=Math.hypot(vx,vy);if(v<.05){vx=dx||1;vy=dy;v=Math.hypot(vx,vy)}X[j]=bx+vx/v*30;Y[j]=by+vy/v*30;count('portal',1,300)}}
+else if(e.k==='chain'){}
+else if(NEWENT[e.k])NEWENT[e.k](e,ts,c);
+else if(e.k==='ship')stepShip(e,ts);
+else if(e.k==='fish'){const rv=refV();let wx=e.vx,wy=e.vy;if(c){const dx=c.x-e.x,dy=c.y-e.y,d=Math.hypot(dx,dy)||1,R=c.r+(e.life%500<110?2:34+e.o),k=Math.max(-2,Math.min(2,(d-R)*.04));wx=-dy/d*1.7*e.s+dx/d*k;wy=dx/d*1.7*e.s+dy/d*k}
+e.vx+=(wx-e.vx)*.05*ts;e.vy+=(wy-e.vy)*.05*ts;e.x+=(e.vx+rv[0])*ts;e.y+=(e.vy+rv[1])*ts;
+if(frame%50===0)for(let j=0;j<N;j++)if((M[j]===GRASS||M[j]===FOREST||M[j]===POPPED)&&!KILL[j]&&Math.hypot(X[j]-e.x,Y[j]-e.y)<14){KILL[j]=1;break}}
+else if(e.k==='nova'){e.x+=e.vx*ts;e.y+=e.vy*ts;if(e.life<=0){booms.push([e.x,e.y,8,480]);shake=10;sfx('boom',1);const mix=[IRON,IRON,ROCK,10,11,LAVA];for(let q=0;q<170;q++){const a=Math.random()*6.283,r=10+Math.random()*60,v=2+r*.08;add(e.x+Math.cos(a)*r,e.y+Math.sin(a)*r,e.vx+Math.cos(a)*v,e.vy+Math.sin(a)*v,mix[Math.random()*6|0],1.2,0,0)}}}
+else if(e.k==='bubble'){let n=0,x=0,y=0,vx=0,vy=0;const q=(e.r*.92)**2;for(let j=0;j<N;j++){const dx=X[j]-e.x,dy=Y[j]-e.y;if(dx*dx+dy*dy<q){const w=ms[M[j]];n+=w;x+=dx*w;y+=dy*w;vx+=VX[j]*w;vy+=VY[j]*w}}
+if(n){e.vx=vx/n;e.vy=vy/n;e.x+=e.vx*ts+x/n*.1;e.y+=e.vy*ts+y/n*.1}else{e.x+=e.vx*ts;e.y+=e.vy*ts}e.hit*=.9;
+// what crosses the edge from outside is put back and bounces; what is inside may leave
+for(let j=0;j<N;j++){const dx=X[j]-e.x,dy=Y[j]-e.y,d2=dx*dx+dy*dy;if(d2>=e.r*e.r||KILL[j])continue;const d=Math.sqrt(d2)||1,ux=dx/d,uy=dy/d,v=(VX[j]-e.vx)*ux+(VY[j]-e.vy)*uy;if(v>=0||d-v*ts-e.r<-1)continue;VX[j]-=ux*v*1.6;VY[j]-=uy*v*1.6;X[j]=e.x+ux*(e.r+.5);Y[j]=e.y+uy*(e.r+.5);e.hit=1;if(v<-.5)count('block',1,200)}}
+else if(e.k==='white'){const n=Math.ceil(3*ts);for(let j=0;j<n;j++){const a=Math.random()*6.283,v=1.5+Math.random()*2.5,m=e.mix[Math.random()*e.mix.length|0];add(e.x+Math.cos(a)*30,e.y+Math.sin(a)*30,e.vx+Math.cos(a)*v,e.vy+Math.sin(a)*v,m,0,0,0)}e.x+=e.vx*ts;e.y+=e.vy*ts}}
+ents=ents.filter(e=>e.life>0)}
+// the smash score adds up how hard everything hits, from the first touch until the crash has calmed down
+let sm={v:0,t:0,last:0};
+function score(ts){if(demo)return;if(bhits)sm.t=40;if(sm.t<=0)return;sm.t-=ts;sm.v+=Math.max(0,hitE-4);if(sm.t>0)return;const v=Math.round(sm.v/100);sm.v=0;if(v<20)return;sm.last=v;if(v>(S.smash||0)){S.smash=v;if(msgT<90)say('NEW BIGGEST SMASH: '+v.toLocaleString()+'!',4)}if(v>=1000)goal('smash')}
+// one end of a chain holds a whole planet (its own tag) or a sun or black hole
+function chainEnd(x,y){const b=bodies.find(b=>Math.hypot(b.x-x,b.y-y)<b.r+15);if(b)return{b:b.id,x:b.x,y:b.y,vx:b.vx,vy:b.vy,m:b.m,r:b.r};const l=touching(x,y);if(l.length<7)return null;
+tag=tag%250+1;CALM[tag]=l.some(i=>CALM[P[i]])?1:0;let m=0,cx=0,cy=0,vx=0,vy=0,r=0;for(const i of l){const q=ms[M[i]];P[i]=tag;m+=q;cx+=X[i]*q;cy+=Y[i]*q;vx+=VX[i]*q;vy+=VY[i]*q}cx/=m;cy/=m;for(const i of l)r=Math.max(r,Math.hypot(X[i]-cx,Y[i]-cy));return{tag,x:cx,y:cy,vx:vx/m,vy:vy/m,m,r:r+14}}
+function chainMove(o,ts){if(o.b){const b=bodies.find(q=>q.id===o.b);if(!b)return false;o.x=b.x;o.y=b.y;o.vx=b.vx;o.vy=b.vy;o.m=b.m;o.r=b.r;return true}o.x+=o.vx*ts;o.y+=o.vy*ts;return push(o,0,0,99)>=5}
+function chainPull(o,ax,ay,ts){if(o.b){const b=bodies.find(q=>q.id===o.b);if(b){b.vx+=ax*ts;b.vy+=ay*ts}}else push(o,ax,ay,99)}
+function stepChain(e,ts){const a=e.a,b=e.b;if(!chainMove(a,ts)||(b&&!chainMove(b,ts))){e.life=0;return}e.life=1e9;if(!b){e.x=a.x;e.y=a.y;return}e.x=(a.x+b.x)/2;e.y=(a.y+b.y)/2;
+const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,s=d-e.L;if(s<=0)return;const ux=dx/d,uy=dy/d,v=(b.vx-a.vx)*ux+(b.vy-a.vy)*uy,f=Math.max(0,Math.min(.5,s*.006+v*.12))*a.m*b.m/(a.m+b.m);chainPull(a,ux*f/a.m,uy*f/a.m,ts);chainPull(b,-ux*f/b.m,-uy*f/b.m,ts)}
+function chainClick(x,y){const n=chainEnd(x,y);if(!n)return say('Click on a planet');const o=ents.find(e=>e.k==='chain'&&!e.b);
+if(o&&((n.b&&n.b===o.a.b)||(!n.b&&!o.a.b&&Math.hypot(n.x-o.a.x,n.y-o.a.y)<9))){o.a=n;return say('That is the same planet. Click another one.')}snap();
+if(o){o.b=n;o.L=Math.max(Math.hypot(n.x-o.a.x,n.y-o.a.y),n.r+o.a.r);say('Chained together!')}else{ents.push({k:'chain',x:n.x,y:n.y,vx:0,vy:0,a:n,b:null,L:0,life:1e9});say('Now click the other planet')}sfx('pop',.6)}
+// ---------- colony ships ----------
+function sendShip(x,y){const l=touching(x,y);if(l.length<40)return say('Click on a planet that is not too small');let cx=0,cy=0;for(const i of l){cx+=X[i];cy+=Y[i]}cx/=l.length;cy/=l.length;snap();
+const h=clusters.filter(c=>c.n>=60&&Math.hypot(c.x-cx,c.y-cy)>c.r+60)[0],rv=refV(),a=h?Math.atan2(cy-h.y,cx-h.x):Math.random()*6.283;
+ents.push({k:'ship',x:h?h.x+Math.cos(a)*(h.r+26):cx-Math.cos(a)*650,y:h?h.y+Math.sin(a)*(h.r+26):cy-Math.sin(a)*650,vx:h?h.vx:rv[0],vy:h?h.vy:rv[1],tx:cx,ty:cy,life:1500});say(h?'Lift off!':'A ship is coming from far away!');sfx('pop',.6)}
+function stepShip(e,ts){let c=null,bd=1e9;for(const q of clusters){if(q.n<30)continue;const d=Math.hypot(q.x-e.tx,q.y-e.ty);if(d<bd){bd=d;c=q}}if(!c){e.x+=e.vx*ts;e.y+=e.vy*ts;return}
+const k=frame%15;e.tx=c.x+c.vx*k*ts;e.ty=c.y+c.vy*k*ts;const dx=e.tx-e.x,dy=e.ty-e.y,d=Math.hypot(dx,dy)||1,v=3.4;e.vx+=(dx/d*v+c.vx-e.vx)*.04*ts;e.vy+=(dy/d*v+c.vy-e.vy)*.04*ts;e.x+=e.vx*ts;e.y+=e.vy*ts;if(d>c.r*2+60)return;
+let hit=-1;for(let i=0;i<N;i++)if(!KILL[i]&&(X[i]-e.x)**2+(Y[i]-e.y)**2<110){hit=i;break}if(hit<0)return;e.life=0;
+const l=[];let t=0;for(let i=0;i<N;i++)if(!KILL[i]&&(X[i]-e.x)**2+(Y[i]-e.y)**2<1100){l.push(i);t+=T[i]}if(t/l.length>.3){booms.push([e.x,e.y,.6,30]);return say('Too hot! Nobody can live there.')}
+let n=0;l.sort((p,q)=>(X[p]-e.x)**2+(Y[p]-e.y)**2-(X[q]-e.x)**2-(Y[q]-e.y)**2);for(const i of l){const m=M[i];if(m!==ROCK&&!isSand[m]&&m!==DIRT&&m!==GRASS&&!isIce[m]&&m!==LAVA)continue;n++;M[i]=n<=3?CITY:n%4===0?WATER:GRASS;T[i]=0}
+say(n>3?'Landed! A new city is growing.':'Landed, but nothing grows here. Try rock, sand or ice.');if(n>3)count('colony',1,5);sfx(n>3?'win':'pop',.5)}
+const big=()=>{let b=clusters[0]||null;for(const q of bodies)if(!b||q.m>b.m)b=q;return b};
+function count(k,n,need){if(arena||S.done[k])return;S.cnt[k]=(S.cnt[k]||0)+n;if(S.cnt[k]>=need)goal(k)}
+function goal(k){if(!S||S.done[k]||demo||arena)return;S.done[k]=1;const g=GOALS.find(q=>q[0]===k);say('GOAL DONE! '+g[1]+(S.open?'':'\nYou won: '+g[2]),6);sfx('win',1);ui()}
+let demo=false;
+// ---------- driving ----------
+let drv=null,arena=null;
+// the piece group under a point: walks from piece to touching piece
+function chunkAt(x,y){const mp=new Map(),cl=6.8,key=(a,b)=>a*100003+b;let s=-1,bd=35*35;for(let i=0;i<N;i++){const k=key(Math.floor(X[i]/cl),Math.floor(Y[i]/cl)),l=mp.get(k);if(l)l.push(i);else mp.set(k,[i]);const d=(X[i]-x)**2+(Y[i]-y)**2;if(d<bd){bd=d;s=i}}
+if(s<0)return[];const seen=new Uint8Array(N),out=[s];seen[s]=1;for(let q=0;q<out.length;q++){const i=out[q],cx=Math.floor(X[i]/cl),cy=Math.floor(Y[i]/cl);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const j of mp.get(key(cx+a,cy+b))||[])if(!seen[j]&&(X[i]-X[j])**2+(Y[i]-Y[j])**2<cl*cl){seen[j]=1;out.push(j)}}return out}
+function grabPlanet(x,y){const l=chunkAt(x,y);if(l.length<8){drv=null;return say(N?'Click on a planet to drive it':'There is no planet here')}
+let m=0,cx=0,cy=0,r=0;for(const i of l){const q=ms[M[i]];m+=q;cx+=X[i]*q;cy+=Y[i]*q}cx/=m;cy/=m;for(const i of l)r=Math.max(r,Math.hypot(X[i]-cx,Y[i]-cy));drv={x:cx,y:cy,vx:0,vy:0,r:r+10,tag:0};say('Drive with W A S D',4)}
+// push every piece of a planet the same way, so driving does not break it. Returns how many pieces it still has
+function push(o,ax,ay,top){const r2=o.r*o.r;let m=0,x=0,y=0,vx=0,vy=0,n=0;for(let i=0;i<N;i++){if(KILL[i]||(o.tag&&P[i]!==o.tag)||M[i]===CBALL)continue;const dx=X[i]-o.x,dy=Y[i]-o.y;if(dx*dx+dy*dy>r2)continue;const q=ms[M[i]];m+=q;x+=X[i]*q;y+=Y[i]*q;vx+=VX[i]*q;vy+=VY[i]*q;if(M[i]!==GHOST)n++}
+if(!m)return 0;const ox=o.x,oy=o.y;o.x=x/m;o.y=y/m;o.vx=vx/m;o.vy=vy/m;o.m=m;const v=Math.hypot(o.vx,o.vy);if(v>top&&o.vx*ax+o.vy*ay>0){const ux=o.vx/v,uy=o.vy/v,k=ax*ux+ay*uy;ax-=ux*k;ay-=uy*k}
+if(ax||ay)for(let i=0;i<N;i++){if((o.tag&&P[i]!==o.tag)||M[i]===CBALL)continue;const dx=X[i]-ox,dy=Y[i]-oy;if(dx*dx+dy*dy<=r2){AX[i]+=ax;AY[i]+=ay}}return n}
+const dirOf=(u,d,l,r)=>{const x=(keys[r]?1:0)-(keys[l]?1:0),y=(keys[d]?1:0)-(keys[u]?1:0),q=x&&y?.7071:1;return[x*q,y*q]};
+function stepDrive(ts){if(tool!=='drive'){drv=null;return}drv.x+=drv.vx*ts;drv.y+=drv.vy*ts;const[x,y]=dirOf('KeyW','KeyS','KeyA','KeyD');if(!push(drv,x*.05,y*.05,6))drv=null}
+// ---------- battles ----------
+const AR=390,FIGHT=90*60;
+const BOSSES=[['Snow Puff',(x,y,r)=>r>9?0:r<4?1:r<7?4:8,.5],['Rocky',(x,y,r)=>r<10?1:0,.6],['Lava Lump',(x,y,r)=>r>13?0:r>10?1:r>4?6:7,.7],['Bubble Gum',(x,y,r)=>r>12?0:r>9?27:14,.75],
+['Iron Mike',(x,y,r)=>r>12?0:r>9?7:1,.85],['Driller',(x,y,r)=>{const a=Math.cos(Math.atan2(y,x)*8);return r<10?(r>7?7:1):r<15&&a>.35?33:0},.9],['Cannon Castle',(x,y)=>{const q=Math.max(Math.abs(x),Math.abs(y));return q<10?(q>7?7:35):q<13&&(Math.round(x/3)+Math.round(y/3))%2===0?34:0},.95],
+['King Crusher',(x,y,r)=>r>15?0:r>13.5?(Math.cos(Math.atan2(y,x)*10)>0?33:34):r>10?25:r>5?7:35,1.05]];
+const beaten=()=>S.beat||0;
+const fightable=d=>dec(d).reduce((n,v)=>n+(v&&v!==GHOST?1:0),0)>=60;
+// o: {a:my design, b:other design, an, bn:names, cpu:0 for a person or the computer's power, boss:number or -1}
+function startBattle(o){held=null;if(!fightable(o.a.d)||!fightable(o.b.d)){say('A fighter needs at least 60 pieces that are not Ghost');return false}
+if(maker){mcommit();setMaker(false)}const space=packSpace();snap();const keep={space,snap:snaps.pop(),snaps,tag,shower,drv,cam:{...cam}};snaps=[];drv=null;
+N=0;bodies=[];ents=[];clusters=[];trackers=[];launches=[];booms=[];fx=[];shower=0;paused=false;tag=0;ptr.down=false;
+arena={...keep,o,t:FIGHT,over:0,ready:120,p:[]};const run=(d,x)=>{const n0=N;launch({d:d.d,spin:0},x,0,0,0);let r=0,n=0;for(let i=n0;i<N;i++){r=Math.max(r,Math.hypot(X[i]-x,Y[i]));if(M[i]!==GHOST)n++}arena.p.push({x,y:0,vx:0,vy:0,r:r+30,tag:arena.p.length+1,n0:n,n,hp:1,back:0,wob:0})};
+run(o.a,-215);run(o.b,215);launches=[];cam={x:0,y:-30,z:Math.min((innerWidth-40)/860,(innerHeight-190)/800)};closeP();ui();say(o.an+'  VS  '+o.bn,2);return true}
+// heavy planets are slower to drive
+const power=p=>Math.max(.022,Math.min(.065,.045*Math.sqrt(650/(p.m||650))));
+const size=p=>Math.sqrt(p.n)*3.15;
+function cpuDir(me,it,lv){const dx=it.x+it.vx*18*lv-me.x,dy=it.y+it.vy*18*lv-me.y,d=Math.hypot(dx,dy)||1,rv=Math.hypot(it.vx-me.vx,it.vy-me.vy);
+if(me.back>0){me.back--;const s=me.wob;let x=-dx/d-dy/d*s,y=-dy/d+dx/d*s;if(Math.hypot(me.x,me.y)>AR*.6){x=-me.x/AR-dy/d*s;y=-me.y/AR+dx/d*s}const q=Math.hypot(x,y)||1;return[x/q,y/q]}
+if(d<size(me)+size(it)+25&&rv<1.2){me.near=(me.near||0)+1;if(me.near>25){me.near=0;me.back=60+Math.random()*50;me.wob=Math.random()*1.6-.8}}
+return[dx/d,dy/d]}
+// ---------- protect your planet ----------
+// name, radius, what it is made of, speed
+const FOES=[['Meteors',1.9,[1,1,7],4],['Ice comets',2.3,[4,4,1],4.5],['Lava bombs',2.3,[6,6,1],4],['Iron meteors',2.3,[7],4.4],['Bombs',2.1,[12,12,1],4],['Drills',2.1,[33,7],4],['Fireworks',2.5,[30,30,1],4.5],['Big rocks',4.2,[1,1,7],3],['Diamonds',2.3,[25],5]];
+const GT=[['push','1: Push','Hold the mouse to blow them away'],['ray','2: Laser','Hold the mouse on them to burn them'],['shield','3: Shield','Click to bounce everything off for a moment'],['fix','4: Fix','Hold on your planet to add new rock']];
+const TIRED=100;
+function startGuard(d){held=null;if(!fightable(d.d)){say('Your planet needs at least 60 pieces that are not Ghost');return false}
+if(maker){mcommit();setMaker(false)}const space=packSpace();snap();const keep={space,snap:snaps.pop(),snaps,tag,shower,drv,cam:{...cam}};snaps=[];drv=null;
+N=0;bodies=[];ents=[];clusters=[];trackers=[];launches=[];booms=[];fx=[];shower=0;paused=false;tag=0;ptr.down=false;
+arena={...keep,guard:1,d,wave:0,left:0,gap:90,next:0,end:0,over:0,en:TIRED,sh:0,mode:'push',foes:[],use:0,ft:1,p:[]};launch({d:d.d,spin:0},0,0,0,0);let rr=0,n=0;for(let i=0;i<N;i++){rr=Math.max(rr,Math.hypot(X[i],Y[i]));if(M[i]!==GHOST)n++}
+arena.p=[{x:0,y:0,vx:0,vy:0,r:rr+30,tag:1,n0:n,n,hp:1}];launches=[];cam={x:0,y:-20,z:Math.min((innerWidth-40)/860,(innerHeight-150)/800)};closeP();ui();say('Protect '+d.name+'!',2);return true}
+function sendFoe(A){const w=A.wave,k=w<=FOES.length?w-1:Math.random()*FOES.length|0,[,r0,mix,v0]=FOES[k],R2=(r0+Math.min(2,w*.06))*D,a=Math.random()*6.283,x=Math.cos(a)*600,y=Math.sin(a)*600,b=a+Math.PI+(Math.random()-.5)*.16,v=v0+Math.min(2,w*.06);
+A.ft=A.ft%240+1;const tg=A.ft+1;for(let r=-7;r<=7;r++)for(let c=-7;c<=7;c++){const px=(c+(r&1?.5:0))*D,py=r*D*HY;if(px*px+py*py<R2*R2){const m=mix[Math.random()*mix.length|0];add(x+px,y+py,Math.cos(b)*v,Math.sin(b)*v,m,MAT[m].t||0,tg,0)}}}
+function stepGuard(ts){const A=arena,p=A.p[0];p.x+=p.vx*ts;p.y+=p.vy*ts;push(p,-p.x*.002-p.vx*.05,-p.y*.002-p.vy*.05,9);p.n=0;const mp=new Map();
+for(let i=0;i<N;i++){if(KILL[i])continue;const t=P[i],dx=p.x-X[i],dy=p.y-Y[i],d=Math.hypot(dx,dy)||1;
+if(t===1&&M[i]!==CBALL){if(d>700){KILL[i]=1;continue}if(M[i]!==GHOST)p.n++;const f=.05*Math.min(1,d/60);AX[i]+=dx/d*f;AY[i]+=dy/d*f;if(d>p.r-25){AX[i]+=(p.vx-VX[i])*.03;AY[i]+=(p.vy-VY[i])*.03}}
+else{if(d>700){KILL[i]=1;continue}if(t<2)continue;
+// what is left of a meteor on the planet crumbles away
+if(d<p.r+10&&Math.hypot(VX[i]-p.vx,VY[i]-p.vy)<1.2&&Math.random()<.02*ts){KILL[i]=1;continue}
+if(A.sh>0){const R=size(p)+45;if(d<R+6){const vn=-(VX[i]*dx+VY[i]*dy)/d;if(vn<3){const k=3.5-vn;VX[i]-=dx/d*k;VY[i]-=dy/d*k}}}
+let c=mp.get(t);if(!c)mp.set(t,c={x:0,y:0,vx:0,vy:0,n:0});c.x+=X[i];c.y+=Y[i];c.vx+=VX[i];c.vy+=VY[i];c.n++}}
+A.foes=[];for(const c of mp.values())if(c.n>2){c.x/=c.n;c.y/=c.n;c.vx/=c.n;c.vy/=c.n;c.d=Math.hypot(c.x-p.x,c.y-p.y);A.foes.push(c)}
+p.hp=Math.min(1,p.n/p.n0);if(A.sh>0)A.sh-=ts;if(!A.use)A.en=Math.min(TIRED,A.en+.3*ts);A.use=0;
+if(A.over){A.over+=ts;if(A.over>150)A.done=1;return}
+if(p.hp<.4){A.over=1;say(A.d.name+' broke!',3);sfx('boom',1);return}
+if(A.gap>0){A.gap-=ts;if(A.gap<=0){A.wave++;A.left=3+A.wave;A.next=0;A.end=0;say('Wave '+A.wave+(A.wave<=FOES.length?': '+FOES[A.wave-1][0]:': Everything!'),2)}return}
+if(A.left>0){A.next-=ts;if(A.next<=0){sendFoe(A);A.left--;A.next=Math.max(28,105-A.wave*6)}}
+else{A.end+=ts;if((!A.foes.some(c=>c.n>4&&c.d>p.r)&&A.end>120)||A.end>480){A.gap=120;A.won=A.wave;say('Wave '+A.wave+' done!',1.8);sfx('win',.5)}}}
+function guardTool(ts){const A=arena,p=A.p[0],{x,y}=ptr,k=A.mode;if(A.over)return;const cost={push:.5,ray:.55,fix:.6}[k];
+if(k==='shield'){if(A.sh<=0&&A.en>=40){A.en-=40;A.sh=150;sfx('pop',.6)}return}
+if(A.en<cost*ts)return;A.use=1;A.en-=cost*ts;
+if(k==='push'){for(let i=0;i<N;i++){if(P[i]<2)continue;const d=Math.hypot(X[i]-x,Y[i]-y);if(d>130)continue;const ox=X[i]-p.x,oy=Y[i]-p.y,L=Math.hypot(ox,oy)||1;AX[i]+=ox/L*.22;AY[i]+=oy/L*.22}}
+else if(k==='ray'){sfx('zap',.15);for(let i=0;i<N;i++)if(P[i]>1&&(X[i]-x)**2+(Y[i]-y)**2<576)hurt(i,.14*ts)}
+else{if(Math.hypot(x-p.x,y-p.y)>size(p)+60||p.n>=p.n0)return;let c=0;for(let t=0;t<14&&c<2;t++){const a=Math.random()*6.283,q=Math.random()*24,ax=x+Math.cos(a)*q,ay=y+Math.sin(a)*q;let ok=true;for(let i=0;i<N;i++){const dx=X[i]-ax,dy=Y[i]-ay;if(dx*dx+dy*dy<28){ok=false;break}}if(ok){add(ax,ay,p.vx,p.vy,ROCK,0,1,0);c++}}}}
+function endGuard(show){const A=arena;arena=null;restore(A.snap);snaps=A.snaps;tag=A.tag;shower=A.shower;drv=A.drv;cam=A.cam;const n=A.won||0;S.guard=Math.max(S.guard||0,n);if(n>=5)goal('guard5');if(n>=10)goal('guard10');store();
+if(show){const p=panel('You held '+n+(n===1?' wave':' waves')+'!');p.append(txt('Your best is '+S.guard+'.'));p.append(txt('Cannons and Laser guns on your planet shoot by themselves. Healers inside grow new rock.','dim'));
+p.append(rowOf(btn('Try again',()=>startGuard(A.d)),btn('Pick a planet',battleP),btn('Back to space',closeP)))}ui()}
+function drawGuard(){const A=arena,p=A.p[0],{x,y}=ptr;
+if(A.sh>0){g.strokeStyle='rgba(110,210,255,'+Math.min(.9,A.sh/40)+')';g.lineWidth=6;g.beginPath();g.arc(p.x,p.y,size(p)+45,0,7);g.stroke()}
+const on=ptr.down&&A.en>1&&!A.over,a=Math.atan2(y-p.y,x-p.x);
+if(A.mode==='ray'&&on){g.strokeStyle='rgba(255,70,90,.8)';g.lineWidth=6;g.beginPath();g.moveTo(p.x+Math.cos(a)*size(p),p.y+Math.sin(a)*size(p));g.lineTo(x,y);g.stroke()}
+const R={push:130,ray:24,fix:24}[A.mode];if(R){g.strokeStyle={push:'#9fd0ff',ray:'#ff5a70',fix:'#90f0a0'}[A.mode];g.lineWidth=on?4:1.5;g.beginPath();g.arc(x,y,R,0,7);g.stroke()}
+// meteors that are still off the screen get a red mark at the edge
+const hw=cv.width/2/cam.z-14,hh=cv.height/2/cam.z-14;g.fillStyle='#ff5a50';for(const c of A.foes){const ex=c.x-cam.x,ey=c.y-cam.y;if(Math.abs(ex)<hw&&Math.abs(ey)<hh)continue;const k=Math.min(hw/Math.abs(ex||1),hh/Math.abs(ey||1));g.beginPath();g.arc(cam.x+ex*k,cam.y+ey*k,9,0,7);g.fill()}
+g.setTransform(1,0,0,1,0,0);const w=cv.width,bw=Math.min(380,w*.3);g.font='600 17px system-ui';g.textBaseline='alphabetic';
+[[p.hp,'#50aaff',A.d.name+'  '+Math.round(p.hp*100)+'%',.4],[A.en/TIRED,'#ffc040','Energy',0]].forEach(([f,c,t,l],k)=>{const x=k?w/2+60:w/2-60-bw;g.fillStyle='rgba(10,14,30,.85)';g.fillRect(x,64,bw,20);g.fillStyle=c;const q=bw*Math.max(0,f);g.fillRect(k?x:x+bw-q,64,q,20);g.fillStyle='#fff';if(l)g.fillRect(x+bw-bw*l-2,60,2,28);g.textAlign=k?'left':'right';g.fillText(t,k?x:x+bw,108)});
+g.textAlign='center';g.font='700 22px system-ui';g.fillText('Wave '+Math.max(1,A.wave),w/2,82);g.textAlign='left'}
+function stepArena(ts){if(arena.guard)return stepGuard(ts);const A=arena,[a,b]=A.p;for(const p of A.p){p.x+=p.vx*ts;p.y+=p.vy*ts}
+if(A.ready>0){A.ready-=ts;for(const p of A.p){p.n=push(p,0,0,9)}for(let i=0;i<N;i++){AX[i]*=.3;AY[i]*=.3}if(A.ready<=0)say('SMASH!',1.2);return}
+if(A.over)A.over+=ts;else A.t-=ts;
+const d1=dirOf('KeyW','KeyS','KeyA','KeyD'),d2=A.o.cpu?cpuDir(b,a,A.o.cpu):dirOf('ArrowUp','ArrowDown','ArrowLeft','ArrowRight');
+A.p.forEach((p,k)=>{let[x,y]=k?d2:d1;const pw=power(p)*(k&&A.o.cpu?A.o.cpu:1);if(A.over)x=y=0;x*=pw;y*=pw;const d=Math.hypot(p.x,p.y);if(d>AR-p.r*.6){const q=(d-AR+p.r*.6)*.0025;x-=p.x/d*q;y-=p.y/d*q}push(p,x,y,2.8);p.n=0});
+// each planet pulls its own pieces back together, so only destroyed pieces count as damage
+for(let i=0;i<N;i++){const p=A.p[P[i]-1];if(!p||KILL[i]||M[i]===CBALL)continue;if(M[i]!==GHOST)p.n++;const dx=p.x-X[i],dy=p.y-Y[i],d=Math.hypot(dx,dy)||1,f=.05*Math.min(1,d/60);AX[i]+=dx/d*f;AY[i]+=dy/d*f;if(d>p.r-25){AX[i]+=(p.vx-VX[i])*.03;AY[i]+=(p.vy-VY[i])*.03}}
+for(const p of A.p)p.hp=Math.min(1,p.n/p.n0);
+// planets bounce off each other instead of melting into one
+{const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,lim=(size(a)+size(b))*.88;if(d<lim){const q=Math.min(.5,(lim-d)*.012),mt=a.m+b.m;for(let i=0;i<N;i++){const k=P[i]===1?-b.m/mt:P[i]===2?a.m/mt:0;if(k&&M[i]!==CBALL){AX[i]+=dx/d*q*2*k;AY[i]+=dy/d*q*2*k}}}}
+// pieces that fly out of the arena are gone
+for(let i=0;i<N;i++)if(X[i]*X[i]+Y[i]*Y[i]>(AR+260)**2)KILL[i]=1;
+if(!A.over){const x=a.hp<.35,y=b.hp<.35;if(x||y||A.t<=0){A.win=x&&y||!x&&!y?(Math.abs(a.hp-b.hp)<.01?0:a.hp>b.hp?1:2):x?2:1;A.over=1;say(A.win?(A.win===1?A.o.an:A.o.bn)+' WINS!':'DRAW!',3);sfx('win',1)}}
+else if(A.over>170)A.done=1}
+function endBattle(show){const A=arena;if(!A)return;if(A.guard)return endGuard(show);arena=null;restore(A.snap);snaps=A.snaps;tag=A.tag;shower=A.shower;drv=A.drv;cam=A.cam;const o=A.o;let next=null;
+if(show){if(A.win===1&&o.cpu){if(o.boss>=0)S.beat=Math.max(beaten(),o.boss+1);goal('win1');if(beaten()>=4)goal('win4');if(beaten()>=8)goal('win8')}store();
+const p=panel(A.win?esc(A.win===1?o.an:o.bn)+' wins!':'Draw!'),pc=v=>Math.round(v*100)+'%';p.append(txt(o.an+' has '+pc(A.p[0].hp)+' left. '+o.bn+' has '+pc(A.p[1].hp)+' left.'));
+if(A.win!==1&&o.cpu)p.append(txt('Build something stronger! Iron, Rubber and Diamond are tough. Drills and Cannons break other planets. Healers inside grow new rock.','dim'));
+p.append(rowOf(btn('Fight again',()=>startBattle(o)),btn('Pick a fight',battleP),btn('Back to space',closeP)))}ui()}
+let bMode='boss',bRed=0;
+const pic=d=>{const c=document.createElement('canvas');c.width=c.height=56;c.getContext('2d').drawImage(thumbOf(d),0,0,56,56);return c};
+const card=(d,n,f,o)=>{const b=btn('',f,o);b.style.cssText='display:flex;flex-direction:column;align-items:center;font-size:12px;overflow:hidden';b.append(pic(d),txt(n,'x'));return b};
+const cards=()=>{const q=box('');q.style.cssText='display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0;max-height:210px;overflow:auto';return q};
+function battleP(){if(maker){mcommit();setMaker(false);ui()}const p=panel('Planet battle');p.style.width='600px';bRed=Math.min(bRed,S.planets.length-1);const me=S.planets[S.sel];
+p.append(rowOf(...[['boss','Bosses'],['two','2 players'],['cpu','Computer'],['guard','Protect']].map(([k,n])=>btn(n,()=>{bMode=k;battleP()},{on:bMode===k}))));
+const gd=bMode==='guard';p.append(txt(gd?'Meteors and bombs are coming! Keep more than 40% of your planet. You have Push, Laser, Shield and Fix.':'Smash the other planet until it has less than 35% left. Heavy planets hit harder but drive slower.','dim'));
+const mine=(t,get,set)=>{p.append(lab(t));const q=cards();S.planets.forEach((d,i)=>q.append(card(d.d,d.name,()=>{set(i);battleP()},{on:get()===i})));p.append(q)};
+mine(gd?'Planet to protect':bMode==='two'?'Player 1: W A S D':'Your planet: drive with W A S D',()=>S.sel,i=>{S.sel=i});
+if(gd)p.append(txt('Your best: '+(S.guard||0)+' waves'),rowOf(btn('START!',()=>startGuard(me)),btn('Close',closeP)));
+else if(bMode==='boss'){p.append(lab('Click a boss to fight it'));const q=cards();q.style.gridTemplateColumns='repeat(4,1fr)';q.style.maxHeight='none';BOSSES.forEach((b,i)=>{const open=S.open||i<=beaten();q.append(card(enc(shape(b[1])),(i<beaten()?'\u2705 ':'')+(open?b[0]:'Locked'),()=>startBattle({a:me,b:{d:enc(shape(b[1]))},an:me.name,bn:b[0],cpu:b[2],boss:i}),{dis:!open,tip:open?'':'Beat the boss before it first'}))});p.append(q,rowOf(btn('Close',closeP)))}
+else{mine(bMode==='two'?'Player 2: arrow keys':'The computer drives',()=>bRed,i=>{bRed=i});const r=S.planets[bRed],same=r.name===me.name;
+p.append(rowOf(btn('FIGHT!',()=>startBattle({a:me,b:r,an:me.name+(same?' 1':''),bn:r.name+(same?' 2':''),cpu:bMode==='cpu'?.85:0,boss:-1})),btn('Close',closeP)))}}
+function drawArena(){const A=arena;if(A.guard)return drawGuard();g.strokeStyle='rgba(120,150,255,.45)';g.lineWidth=5;g.beginPath();g.arc(0,0,AR,0,7);g.stroke();
+A.p.forEach((p,k)=>{if(!p.n)return;g.strokeStyle=k?'rgba(255,90,80,.6)':'rgba(80,170,255,.6)';g.lineWidth=3;g.beginPath();g.arc(p.x,p.y,size(p)+16,0,7);g.stroke()});
+g.setTransform(1,0,0,1,0,0);const w=cv.width,bw=Math.min(430,w*.33);g.font='600 17px system-ui';g.textBaseline='alphabetic';
+A.p.forEach((p,k)=>{const x=k?w/2+50:w/2-50-bw,f=Math.max(0,p.hp);g.fillStyle='rgba(10,14,30,.85)';g.fillRect(x,64,bw,20);g.fillStyle=k?'#ff5a50':'#50aaff';const q=bw*f;g.fillRect(k?x:x+bw-q,64,q,20);g.fillStyle='#fff';const l=bw*.35;g.fillRect(k?x+l:x+bw-l-2,60,2,28);g.textAlign=k?'left':'right';g.fillText((k?A.o.bn:A.o.an)+'  '+Math.round(f*100)+'%',k?x:x+bw,108)});
+g.textAlign='center';g.font='700 26px system-ui';g.fillText(Math.max(0,Math.ceil(A.t/60)),w/2,84);g.textAlign='left'}
+// ---------- placing ----------
+function design(i){return S.planets[i]}
+const SIZES=[['Small',.6],['Normal',1],['Big',1.6],['Giant',2.2]],sizeOf=()=>SIZES[S.size==null?1:S.size][1];
+function launch(p,x,y,vx,vy,f){ckT[tag%250+1]=0;const a=dec(p.d),list=[];let m=0,cx=0,cy=0;
+if(f&&f!==1){const q=Math.ceil(24*f);for(let r=-q;r<=q;r++)for(let c=-q;c<=q;c++){const px=(c+(r&1?.5:0))*D,py=r*D*HY,sr=Math.round(py/f/(D*HY)+23),sc=Math.round(px/f/D+20.25-(sr&1?.5:0));if(sr<0||sc<0||sr>=DH||sc>=DW)continue;const v=a[sr*DW+sc];if(v){list.push([px,py,v]);m+=ms[v];cx+=px*ms[v];cy+=py*ms[v]}}}
+else for(let r=0;r<DH;r++)for(let c=0;c<DW;c++){const v=a[r*DW+c];if(v){const px=cellX(c,r),py=cellY(r);list.push([px,py,v]);m+=ms[v];cx+=px*ms[v];cy+=py*ms[v]}}
+if(!list.length){say('This planet is empty. Paint it in the Planet maker.');return false}
+cx/=m;cy/=m;tag=tag%250+1;CALM[tag]=f>1?1:0;const w=(p.spin||0)/Math.sqrt(f||1);const old=N;let k=0;
+for(const[px,py,v]of list){const ax=x+px-cx,ay=y+py-cy;let ok=true;for(let i=0;i<old;i++){const dx=X[i]-ax,dy=Y[i]-ay;if(dx*dx+dy*dy<25){ok=false;break}}
+if(ok){add(ax,ay,vx-(py-cy)*w,vy+(px-cx)*w,v,MAT[v].t||0,tag,w);k++}}
+launches.push({tag,f:frame,spin:w,n:k,hit:0});if(p.own)goal('own');sfx('pop',.5);return true}
+// a new sun starts everything in orbit around it, otherwise planets that stand still all fall straight in.
+// a moon that its planet holds tighter than the sun does stays with its planet
+function orbitSun(b){if(!N)return;const own=c=>b.m/((c.x-b.x)**2+(c.y-b.y)**2+1),top=[];
+for(const c of clusters)if(!top.some(o=>o.m>2*c.m&&o.m/((o.x-c.x)**2+(o.y-c.y)**2+1)>own(c)))top.push(c);
+const sys=top.map(c=>({c,m:0,x:0,y:0,vx:0,vy:0})),who=new Int32Array(N);
+for(let i=0;i<N;i++){const q={x:X[i],y:Y[i]};let f=own(q),k=-1;for(let j=0;j<top.length;j++){const c=top[j],d=Math.hypot(c.x-q.x,c.y-q.y),e=d<c.r*1.3+8?1e9:c.m/(d*d+1);if(e>f){f=e;k=j}}who[i]=k;if(k>=0){const z=sys[k],w=ms[M[i]];z.m+=w;z.x+=X[i]*w;z.y+=Y[i]*w;z.vx+=VX[i]*w;z.vy+=VY[i]*w;if(M[i]===NOG)z.q=(z.q||0)+w}else if(M[i]===NOG)who[i]=-2}
+const go=(x,y,m)=>{const dx=b.x-x,dy=b.y-y,d=Math.hypot(dx,dy)||1,v=Math.sqrt(G*(b.m+m)/d);return[b.vx+dy/d*v,b.vy-dx/d*v]};
+for(const z of sys){z.ax=z.ay=0;if(!z.m||z.q>z.m*.5)continue;const v=go(z.x/z.m,z.y/z.m,z.m);z.ax=v[0]-z.vx/z.m;z.ay=v[1]-z.vy/z.m}
+for(let i=0;i<N;i++){if(who[i]===-2)continue;if(who[i]<0){const v=go(X[i],Y[i],0);VX[i]=v[0];VY[i]=v[1]}else{VX[i]+=sys[who[i]].ax;VY[i]+=sys[who[i]].ay}}}
+// a design that is mostly No gravity can not orbit: a click puts it down standing still
+let stillK='',stillV=false;
+function stays(p){if(!p)return false;if(p.d!==stillK){stillK=p.d;let a=0,b=0;for(const v of dec(p.d))if(v){a+=ms[v];if(v===NOG)b+=ms[v]}stillV=b>a*.5}return stillV}
+function orbitV(x,y){buildTree();if(!N&&!bodies.length)return[0,0];field(x,y);let best=null,bf=0;for(const c of[...clusters,...bodies]){const f=c.m/((c.x-x)**2+(c.y-y)**2+1);if(f>bf){bf=f;best=c}}
+if(!best)return[0,0];const dx=best.x-x,dy=best.y-y,d=Math.hypot(dx,dy)||1,v=Math.sqrt(G*best.m/d);return[(best.vx||0)+dy/d*v,(best.vy||0)-dx/d*v]}
+function meteor(x,y,tx,ty,v){const d=Math.hypot(tx-x,ty-y)||1,vx=(tx-x)/d*v,vy=(ty-y)/d*v;tag=tag%250+1;for(let r=-2;r<=2;r++)for(let c=-2;c<=2;c++){const px=(c+(r&1?.5:0))*D,py=r*D*HY;if(px*px+py*py<170)add(x+px,y+py,vx,vy,Math.random()<.3?7:1,.75,0,0)}}
+function starterSpace(){held=null;N=0;ents=[];bodies=[];clusters=[];trackers=[];launches=[];shower=0;booms=[];demo=true;const s=starters();launch(s[0],0,0,0,0);N&&buildTree();const m=tmass,d=230,v=Math.sqrt(G*m/d);launch(s[1],d,0,0,v);const k=90*1.2/m;for(let i=0;i<N;i++){if(P[i]===1){VY[i]-=v*k;P[i]=251}else P[i]=252}demo=false;tag=0;launches=[];trackers=[]}
+function solar(){held=null;N=0;bodies=[];ents=[];clusters=[];trackers=[];launches=[];shower=0;booms=[];demo=true;bodies.push({k:'sun',id:Date.now()%1e9,x:0,y:0,vx:0,vy:0,m:9000,r:83});const s=starters();[[5,430,2],[2,640,.5],[0,900,3.6],[3,1180,5]].forEach(([i,d,a])=>{const v=Math.sqrt(G*9000/d);launch(s[i],Math.cos(a)*d,Math.sin(a)*d,-Math.sin(a)*v,Math.cos(a)*v)});for(let i=0;i<N;i++)P[i]=P[i]%2?251:252;demo=false;launches=[]}
+// ---------- tools while the mouse is held ----------
+let tool='throw',ptr={x:0,y:0,down:false,sx:0,sy:0},pan=null;
+let held=null;
+function grabAt(x,y){held=null;let best=null,bd=1e9;for(const b of bodies){const d=Math.hypot(b.x-x,b.y-y)-b.r;if(d<bd){bd=d;best=b}}for(const c of clusters){const d=Math.hypot(c.x-x,c.y-y)-c.r;if(d<bd){bd=d;best=c}}
+if(!best||bd>30/cam.z+10)return say('Click on a planet to grab it');const rv=refV();held={b:best.k?best.id:null,x:best.x,y:best.y,r:best.r*1.25+10,dx:best.x-x,dy:best.y-y,rv:[rv[0],rv[1]]}}
+// everything in the held circle gets the same push, so the planet is carried and not squashed
+function carry(ts){const h=held;if(!h)return;const want=(x,y)=>{let vx=(ptr.x+h.dx-x)*.09,vy=(ptr.y+h.dy-y)*.09;const v=Math.hypot(vx,vy);if(v>9){vx*=9/v;vy*=9/v}return[vx+h.rv[0],vy+h.rv[1]]},k=Math.min(1,.25*ts);
+if(h.b!==null){const b=bodies.find(q=>q.id===h.b);if(!b){held=null;return}const w=want(b.x,b.y);b.vx+=(w[0]-b.vx)*k;b.vy+=(w[1]-b.vy)*k;h.x=b.x;h.y=b.y;return}
+let m=0,x=0,y=0,vx=0,vy=0;const R=h.r*h.r,q=[];for(let i=0;i<N;i++){const dx=X[i]-h.x,dy=Y[i]-h.y;if(dx*dx+dy*dy<R){const w=ms[M[i]];q.push(i);m+=w;x+=X[i]*w;y+=Y[i]*w;vx+=VX[i]*w;vy+=VY[i]*w}}
+if(!m){held=null;return}x/=m;y/=m;vx/=m;vy/=m;const w=want(x,y),ax=(w[0]-vx)*k,ay=(w[1]-vy)*k;for(const i of q){VX[i]+=ax;VY[i]+=ay}h.x=x+w[0]*ts;h.y=y+w[1]*ts}
+function rain(ts){const v=refV(),b=big();for(let k=0;k<3;k++){if(Math.random()>ts)continue;const x=ptr.x+(Math.random()-.5)*100,y=ptr.y+(Math.random()-.5)*24;let ok=true;for(let i=0;i<N;i++){const dx=X[i]-x,dy=Y[i]-y;if(dx*dx+dy*dy<34){ok=false;break}}if(!ok)continue;
+let dx=0,dy=1;if(b){dx=b.x-x;dy=b.y-y;const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d}add(x,y,v[0]+dx*1.5,v[1]+dy*1.5,WATER,0,0,0);count('rain',1,500)}}
+// all pieces that touch each other, starting at the piece nearest to x,y
+function touching(x,y){let s=-1,bd=40*40/Math.min(1,cam.z);for(let i=0;i<N;i++){const d=(X[i]-x)**2+(Y[i]-y)**2;if(d<bd&&M[i]!==SPARK){bd=d;s=i}}if(s<0)return[];
+const C=8,mp=new Map(),key=(a,b)=>a+','+b;for(let i=0;i<N;i++){if(M[i]===SPARK)continue;const k=key(Math.floor(X[i]/C),Math.floor(Y[i]/C));const l=mp.get(k);if(l)l.push(i);else mp.set(k,[i])}
+const seen=new Uint8Array(N),out=[s];seen[s]=1;for(let q=0;q<out.length;q++){const i=out[q],cx=Math.floor(X[i]/C),cy=Math.floor(Y[i]/C);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const j of mp.get(key(cx+a,cy+b))||[])if(!seen[j]&&(X[i]-X[j])**2+(Y[i]-Y[j])**2<60){seen[j]=1;out.push(j)}}return out}
+function copyPlanet(x,y){if(arena)return;const l=touching(x,y);if(l.length<7)return say('Click on a planet to copy it');let cx=0,cy=0;for(const i of l){cx+=X[i];cy+=Y[i]}cx/=l.length;cy/=l.length;let R=0;for(const i of l)R=Math.max(R,Math.abs(X[i]-cx)+D,(Math.abs(Y[i]-cy)+D)*1.02);
+// each spot of the design takes the piece nearest to it; a planet too big for the maker is made smaller
+const f=Math.max(1,R/(19.5*D)),C=D*f,mp=new Map();for(const i of l){const k=Math.floor((X[i]-cx)/C)+','+Math.floor((Y[i]-cy)/C),q=mp.get(k);if(q)q.push(i);else mp.set(k,[i])}
+const a=new Uint8Array(DN);for(let r=0;r<DH;r++)for(let c=0;c<DW;c++){const px=cellX(c,r)*f,py=cellY(r)*f,gx0=Math.floor(px/C),gy0=Math.floor(py/C);let bd=(C*.72)**2,bi=-1;for(let u=-1;u<=1;u++)for(let w=-1;w<=1;w++)for(const i of mp.get((gx0+u)+','+(gy0+w))||[]){const d=(X[i]-cx-px)**2+(Y[i]-cy-py)**2;if(d<bd){bd=d;bi=i}}if(bi>=0){const m=M[bi];a[r*DW+c]=m===STEAM?WATER:MAT[m].n==='Cannonball'?IRON:m}}
+let n=1;while(S.planets.some(p=>p.name==='Copy '+n))n++;S.planets.push({name:'Copy '+n,d:enc(a),spin:0});S.sel=S.planets.length-1;tool='throw';goal('copy');store();ui();say('Copy '+n+' is in My planets'+(f>1?' (made smaller to fit)':'')+'!');sfx('pop',.6)}
+function bubbleAt(x,y){if(arena)return;const l=touching(x,y);if(l.length<7)return say('Click on a planet to shield it');snap();let cx=0,cy=0,vx=0,vy=0;for(const i of l){cx+=X[i];cy+=Y[i];vx+=VX[i];vy+=VY[i]}const n=l.length;cx/=n;cy/=n;let R=0;for(const i of l)R=Math.max(R,Math.hypot(X[i]-cx,Y[i]-cy));ents.push({k:'bubble',x:cx,y:cy,vx:vx/n,vy:vy/n,r:R+26,life:2400,hit:0});sfx('pop',.7)}
+function useTool(ts){if(held){if(ptr.down&&tool==='grab'&&!maker)carry(ts);else held=null}if(arena&&arena.guard&&ptr.down)guardTool(ts);if(!ptr.down||maker||arena)return;const{x,y}=ptr;
+if(tool==='hand'){for(let i=0;i<N;i++){const dx=x-X[i],dy=y-Y[i],d=Math.hypot(dx,dy);if(d<320){const f=.11*Math.min(1,d/40)*(1-d/330);AX[i]+=dx/(d+1)*f-VX[i]*.012;AY[i]+=dy/(d+1)*f-VY[i]*.012}}}
+else if(tool==='whirl'){for(let i=0;i<N;i++){const dx=X[i]-x,dy=Y[i]-y,d=Math.hypot(dx,dy);if(d<200&&d>1){const f=.09*(1-d/200);AX[i]+=-dy/d*f-dx/d*f*.5;AY[i]+=dx/d*f-dy/d*f*.5}}}
+else if(tool==='heat'||tool==='freeze')for(let i=0;i<N;i++){const d=Math.hypot(x-X[i],y-Y[i]);if(d<60){if(tool==='heat')T[i]+=.03*ts;else{T[i]=Math.max(0,T[i]-.05*ts);if(T[i]<.05){if(isWat[M[i]]||M[i]===STEAM){M[i]=M[i]===GWATER?GICE:ICE;count('icy',1,200)}}}}}
+else if(tool==='change'){for(let i=0;i<N;i++)if(M[i]!==mm&&M[i]!==SPARK&&(X[i]-x)**2+(Y[i]-y)**2<900){M[i]=mm;AGE[i]=0;T[i]=MAT[mm].t||Math.min(T[i],.1)}}
+else if(tool==='grow')growRay(ts);
+else if(tool==='rain')rain(ts);
+else if(tool==='erase'){for(let i=0;i<N;i++)if(Math.hypot(x-X[i],y-Y[i])<34)KILL[i]=1;bodies=bodies.filter(b=>Math.hypot(b.x-x,b.y-y)>b.r+20);ents=ents.filter(e=>Math.hypot(e.x-x,e.y-y)>40&&(e.x2==null||Math.hypot(e.x2-x,e.y2-y)>40))}
+else if(tool==='laser'){const ox=cam.x,oy=cam.y-innerHeight/cam.z/2-40,dx=x-ox,dy=y-oy,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;sfx('zap',.25);
+for(let i=0;i<N;i++){const s=(X[i]-ox)*uy-(Y[i]-oy)*ux;if(Math.abs(s)<9&&(X[i]-ox)*ux+(Y[i]-oy)*uy<L+20){T[i]+=.14*ts;const q=s>0?1:-1;VX[i]+=uy*q*.16*ts;VY[i]-=ux*q*.16*ts;if(T[i]>1.35&&Math.random()<.25)KILL[i]=1}}}}
+function growRay(ts){const l=[];for(let i=0;i<N;i++)if(NB[i]<6&&M[i]!==MAGGOT&&!MAT[M[i]].hide&&(X[i]-ptr.x)**2+(Y[i]-ptr.y)**2<3600)l.push(i);if(!l.length)return;let n=0;for(let q=0;q<24&&n<3*ts;q++){const i=l[Math.random()*l.length|0],a=Math.random()*6.283,x=X[i]+Math.cos(a)*D,y=Y[i]+Math.sin(a)*D;let ok=true;for(let j=0;j<N;j++){const dx=X[j]-x,dy=Y[j]-y;if(dx*dx+dy*dy<30){ok=false;break}}if(ok){add(x,y,VX[i],VY[i],M[i],T[i],P[i],W[i]);n++}}if(n)count('grow',n,300)}
+function spinIt(x,y){const l=touching(x,y);if(l.length<7)return say('Click on a planet to spin it');snap();let m=0,cx=0,cy=0;for(const i of l){const w=ms[M[i]];m+=w;cx+=X[i]*w;cy+=Y[i]*w}cx/=m;cy/=m;const w=.007;for(const i of l){VX[i]-=(Y[i]-cy)*w;VY[i]+=(X[i]-cx)*w;W[i]+=w}sfx('pop',.5)}
+function hammerAt(x,y){snap();let c=null,bd=1e9;for(const q of clusters){const d=Math.hypot(q.x-x,q.y-y);if(d<bd){bd=d;c=q}}const v=c?[c.vx,c.vy]:refV();ents.push({k:'hammer',x,y,vx:v[0],vy:v[1],life:36,hit:0,a:c&&bd>8?Math.atan2(c.y-y,c.x-x):Math.PI/2})}
+function paintSpace(){const v=refV(),c=Math.round(ptr.x/D),n0=N;for(let q=-2;q<=2;q++)for(let k=-3;k<=3;k++){const py=(Math.round(ptr.y/(D*HY))+q),odd=py&1?.5:0,ax=(c+k+odd)*D,ay=py*D*HY;if(Math.hypot(ax-ptr.x,ay-ptr.y)>13)continue;let ok=true;for(let i=0;i<N;i++){const dx=X[i]-ax,dy=Y[i]-ay;if(dx*dx+dy*dy<27){ok=false;break}}if(ok)add(ax,ay,v[0],v[1],mm,MAT[mm].t||0,0,0)}if(N>n0)count('paintp',N-n0,300)}
+function comet(x,y,tx,ty,v){const d=Math.hypot(tx-x,ty-y)||1,ux=(tx-x)/d,uy=(ty-y)/d,rv=refV();for(let r=-4;r<=4;r++)for(let c=-4;c<=4;c++){const px=(c+(r&1?.5:0))*D,py=r*D*HY;if(px*px+py*py<500)add(x+px,y+py,ux*v+rv[0],uy*v+rv[1],Math.random()<.2?1:ICE,0,0,0)}
+for(let i=0;i<45;i++){const b=30+Math.random()*90,w=(Math.random()-.5)*(36-b*.2);add(x-ux*b-uy*w,y-uy*b+ux*w,ux*v*.96+rv[0],uy*v*.96+rv[1],CLOUD,0,0,0)}count('comets',1,5);sfx('pop',.5)}
+function release(){if(arena)return;const{x,y,sx,sy}=ptr,dx=x-sx,dy=y-sy,d=Math.hypot(dx,dy),drag=d*cam.z>10;
+if(tool==='throw'){let v=drag?throwV(dx,dy):stays(S.planets[S.sel])?refV():orbitV(sx,sy);if(drag){const q=refV();v=[v[0]+q[0],v[1]+q[1]]}snap();launch(S.planets[S.sel],sx,sy,v[0],v[1],sizeOf())}
+else if(tool==='meteor'){const b=big();if(drag)meteor(sx,sy,x,y,Math.max(3,Math.min(12,d*.04)));else if(b)meteor(sx,sy,b.x,b.y,8)}
+else if(tool==='comet'){const b=big();if(drag)comet(sx,sy,x,y,Math.max(3,Math.min(12,d*.04)));else if(b)comet(sx,sy,b.x,b.y,6)}
+else if(tool==='worm'){snap();ents.push({k:'worm',x:sx,y:sy,vx:0,vy:0,life:1500,seg:[]})}
+else if(tool==='ufo'){snap();const b=big();ents.push({k:'ufo',x:sx,y:sy,vx:0,vy:0,life:1800,a:b?Math.atan2(sy-b.y,sx-b.x):0})}
+else if(tool==='white'){snap();const v=orbitV(sx,sy),mixes=[[1,1,2,3],[3,4,4],[5,1,7],[6,1],[8,4,3]];ents.push({k:'white',x:sx,y:sy,vx:v[0],vy:v[1],life:420,mix:mixes[Math.random()*5|0]})}
+else if(tool==='sun'||tool==='hole'){snap();bodies.push({k:tool,id:Date.now()%1e9,x:sx,y:sy,vx:0,vy:0,m:tool==='sun'?4000:2500,r:tool==='sun'?72:22});if(tool==='sun'){const b=bodies[bodies.length-1];b.wind=1;if(bodies.length===1)orbitSun(b)}sfx('pop',.6)}
+else if(tool==='grab')held=null;
+else if(tool==='nova'){snap();const v=refV();ents.push({k:'nova',x:sx,y:sy,vx:v[0],vy:v[1],life:200})}
+else if(tool==='copy')copyPlanet(sx,sy);
+else if(tool==='chain')chainClick(sx,sy);
+else if(tool==='ship')sendShip(sx,sy);
+else if(tool==='spin')spinIt(sx,sy);
+else if(tool==='hammer')hammerAt(sx,sy);
+else if(tool==='twister'){if(!clusters.some(c=>c.n>=30))return say('A twister needs a planet');snap();ents.push({k:'twister',x:sx,y:sy,vx:0,vy:0,life:700,s:Math.random()<.5?1:-1})}
+else if(tool==='dragon'){snap();const b=big();ents.push({k:'dragon',x:sx,y:sy,vx:0,vy:0,life:1600,a:b?Math.atan2(sy-b.y,sx-b.x):0,h:0,b:0,fire:0,seg:[]})}
+else if(tool==='bubble')bubbleAt(sx,sy);
+else if(tool==='wave'){snap();blast(sx,sy,5,260,true)}
+else if(tool==='shower'){shower=480;say('Here they come!')}
+else if(tool==='knife'&&drag){snap();knife(sx,sy,x,y)}
+else if(tool==='belt'){const h=beltHost(sx,sy);if(!h)return say('Click near a planet');snap();belt(h,Math.max(h.r+25,Math.hypot(sx-h.x,sy-h.y)))}
+else if(tool==='portal'){snap();const o=ents.find(e=>e.k==='portal'&&e.x2==null);if(o){o.x2=sx;o.y2=sy;say('Portals open!')}else{ents.push({k:'portal',x:sx,y:sy,x2:null,y2:null,vx:0,vy:0,life:1e9});const ps=ents.filter(e=>e.k==='portal');if(ps.length>3)ents.splice(ents.indexOf(ps[0]),1);say('Now click where the other end goes')}sfx('pop',.5)}
+else if(tool==='bolt')bolt(sx,sy);
+else if(tool==='drive')grabPlanet(x,y);
+else if(tool==='gamma'&&drag){snap();gamma(sx,sy,x,y)}
+else if(tool==='implode'){snap();blast(sx,sy,-3.5,320,true)}}
+let bolts=[];
+function knife(ax,ay,bx,by){const dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;let cut=0;
+for(let i=0;i<N;i++){const q=(X[i]-ax)*ux+(Y[i]-ay)*uy;if(q<-20||q>L+20)continue;const s=(X[i]-ax)*uy-(Y[i]-ay)*ux,as=Math.abs(s);if(as>150)continue;const k=s>0?1:-1,f=1.3*(1-as/150);VX[i]+=uy*k*f;VY[i]-=ux*k*f;if(as<8){cut++;X[i]+=uy*k*3;Y[i]-=ux*k*3}}
+bolts.push({pts:[[ax,ay],[bx,by]],t:0,c:'255,255,255'});sfx('zap',.6);if(cut>=15)count('slice',1,10)}
+function gamma(ax,ay,bx,by){const L=Math.hypot(bx-ax,by-ay)||1,ux=(bx-ax)/L,uy=(by-ay)/L;for(let i=0;i<N;i++){const s=Math.abs((X[i]-ax)*uy-(Y[i]-ay)*ux);if(s<24&&M[i]!==DIA)KILL[i]=1;else if(s<44&&!WET[M[i]])T[i]+=.9*(1-(s-24)/20)}
+const F=LIM*2;bolts.push({pts:[[ax-ux*F,ay-uy*F],[ax+ux*F,ay+uy*F]],t:0,c:'190,120,255',w:46});shake=9;sfx('boom',1);sfx('zap',1)}
+function beltHost(x,y){let best=null,bf=0;for(const c of[...clusters,...bodies]){const f=c.m/((c.x-x)**2+(c.y-y)**2+1);if(f>bf){bf=f;best=c}}return best}
+function belt(h,d){const n=Math.max(40,Math.min(260,Math.floor(6.283*d/9))),mix=[1,1,1,7,4],old=N;
+for(let k=0;k<n;k++){const a=k/n*6.283+Math.random()*.2/n*6.283,r=d+(Math.random()-.5)*d*.12,x=h.x+Math.cos(a)*r,y=h.y+Math.sin(a)*r;let ok=true;for(let i=0;i<old;i++){const dx=X[i]-x,dy=Y[i]-y;if(dx*dx+dy*dy<36){ok=false;break}}if(!ok)continue;
+const v=Math.sqrt(G*h.m/r);add(x,y,(h.vx||0)-Math.sin(a)*v,(h.vy||0)+Math.cos(a)*v,mix[Math.random()*5|0],0,0,0)}count('belt',1,3);sfx('pop',.5)}
+// lightning comes down from the top of the screen and hits the first thing in its way
+function bolt(tx,ty){const ox=tx+(Math.random()-.5)*240,oy=cam.y-innerHeight/cam.z/2-40,dx=tx-ox,dy=ty-oy,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;let hit=L;
+for(let j=0;j<N;j++){const s=(X[j]-ox)*uy-(Y[j]-oy)*ux;if(s>8||s<-8)continue;const q=(X[j]-ox)*ux+(Y[j]-oy)*uy;if(q>0&&q<hit)hit=q}
+const hx=ox+ux*hit,hy=oy+uy*hit,pts=[[ox,oy]];for(let k=1;k<12;k++){const f=k/12,w=(Math.random()-.5)*50*(1-f*.6);pts.push([ox+ux*hit*f+uy*w,oy+uy*hit*f-ux*w])}pts.push([hx,hy]);bolts.push({pts,t:0,c:'200,220,255'});
+if(hit<L){for(let j=0;j<N;j++){const d=Math.hypot(X[j]-hx,Y[j]-hy);if(d<22){const t=T[j]+.8*(1-d/22);T[j]=(isWat[M[j]]||isIce[M[j]])?Math.max(T[j],Math.min(WARM,t)):t}}fx.push({x:hx,y:hy,r:30,t:0});count('zap',1,20)}
+shake=Math.min(9,shake+3);sfx('zap',1);sfx('boom',.5)}
+// the view moves along with the heaviest thing, so nothing drifts off the screen
+const refV=()=>{if(held)return held.rv;const b=big();return b?[b.vx||0,b.vy||0]:[0,0]};
+const throwV=(dx,dy)=>{const d=Math.hypot(dx,dy)||1,v=Math.min(10,d*.025);return[dx/d*v,dy/d*v]};
+// ---------- snapshots (Rewind) and saving the space ----------
+let snaps=[];
+function snap(auto){snaps.push({cx:cam.x,cy:cam.y,f:frame,auto,n:N,a:[X,Y,VX,VY,W,T,M,P,AGE].map(q=>q.slice(0,N)),b:JSON.stringify(bodies),e:JSON.stringify(ents)});if(snaps.length>25)snaps.shift()}
+function rewind(){held=null;let s=snaps.pop();while(s&&s.auto&&frame-s.f<60&&snaps.length)s=snaps.pop();if(!s)return say('Nothing older to go back to');drv=null;sm.v=sm.t=0;restore(s)}
+function restore(s){ckT.fill(0);GX.fill(0);GY.fill(0);N=s.n;frame=s.f;cam.x=s.cx;cam.y=s.cy;[X,Y,VX,VY,W,T,M,P,AGE].forEach((q,i)=>q.set(s.a[i]));KILL.fill(0);bodies=JSON.parse(s.b);ents=JSON.parse(s.e);booms=[];fx=[];trackers=[];launches=[];clusters=[];shower=0}
+function packSpace(){const b=new Uint8Array(N*13),v=new DataView(b.buffer),c=(q,l)=>Math.max(-l,Math.min(l,Math.round(q)));
+for(let i=0;i<N;i++){const o=i*13;v.setInt16(o,c(X[i]*8,32000));v.setInt16(o+2,c(Y[i]*8,32000));v.setInt16(o+4,c(VX[i]*2000,32000));v.setInt16(o+6,c(VY[i]*2000,32000));v.setInt16(o+8,c(W[i]*20000,32000));b[o+10]=Math.min(255,Math.max(0,T[i]*150));b[o+11]=M[i];b[o+12]=P[i]}
+let s='';for(let i=0;i<b.length;i+=8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+8000));const eggs=[];for(let i=0;i<N;i++)if((M[i]===EGG&&AGE[i]>0)||(M[i]===MAGGOT&&AGE[i]))eggs.push(i,Math.round(AGE[i]));return{n:N,p:btoa(s),eggs,b:bodies,e:ents,tag,calm:[...CALM.keys()].filter(i=>CALM[i])}}
+function unpackSpace(s){const t=atob(s.p),b=new Uint8Array(t.length);for(let i=0;i<t.length;i++)b[i]=t.charCodeAt(i);const v=new DataView(b.buffer);N=0;for(let i=0;i<s.n;i++){const o=i*13;add(v.getInt16(o)/8,v.getInt16(o+2)/8,v.getInt16(o+4)/2000,v.getInt16(o+6)/2000,b[o+11],b[o+10]/150,b[o+12],v.getInt16(o+8)/20000)}
+for(let q=0;q<(s.eggs||[]).length;q+=2)if(s.eggs[q]<N)AGE[s.eggs[q]]=s.eggs[q+1];ckT.fill(0);CALM.fill(0);for(const i of s.calm||[])CALM[i]=1;bodies=s.b||[];ents=s.e||[];
+// maggots from build 6.1 and 6.2 saves were not tiles yet
+if(ents.some(e=>e.k==='maggot')){for(const e of ents)if(e.k==='maggot'){let j=-1,bd=64;for(let i=0;i<N;i++)if(M[i]===JELLY){const d=(X[i]-e.x)**2+(Y[i]-e.y)**2;if(d<bd){bd=d;j=i}}if(j<0)j=add(e.x,e.y,e.vx||0,e.vy||0,MAGGOT,0,e.own||0,0);M[j]=MAGGOT;AGE[j]=e.lay?-1:Math.round(e.dig||0)}ents=ents.filter(e=>e.k!=='maggot')}
+tag=s.tag||0;clusters=[];trackers=[];launches=[];booms=[];fx=[];shower=0}
+// ---------- drawing ----------
+const cv=$('cv'),g=cv.getContext('2d');let cam={x:0,y:0,z:1.1},spr=null,glow=null;
+const mixc=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+function hotC(c,t){if(t<.12)return c;if(t<.4)return mixc(c,[190,30,10],(t-.12)/.28);if(t<.75)return mixc([190,30,10],[255,140,20],(t-.4)/.35);if(t<1.2)return mixc([255,140,20],[255,245,170],(t-.75)/.45);return[255,250,220]}
+const rgb=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a==null?1:a})`;
+// water, ice, clouds and steam never glow like lava: they only get paler when hot
+const WET=new Uint8Array(64);for(const m of[WATER,ICE,CLOUD,STEAM,GCLOUD,GWATER,GICE])WET[m]=1;
+function makeSprites(){spr=[];for(let m=1;m<MAT.length;m++){spr[m]=[];for(let b=0;b<14;b++){const c=document.createElement('canvas');c.width=c.height=32;const q=c.getContext('2d'),col=WET[m]?mixc(MAT[m].c,[235,242,255],Math.min(.6,b*b*.0075)):hotC(MAT[m].c,b/10),soft=m===CLOUD||m===STEAM||m===GCLOUD;
+if(soft){const r=q.createRadialGradient(16,16,2,16,16,16);r.addColorStop(0,rgb(col,.75));r.addColorStop(1,rgb(col,0));q.fillStyle=r;q.fillRect(0,0,32,32)}
+else{q.fillStyle=rgb(col,m===GHOST?.38:1);q.beginPath();q.arc(16,16,14.5,0,7);q.fill();if(m===MAG&&b<4){q.fillStyle='#c4c8d6';q.beginPath();q.arc(16,16,14.5,0,Math.PI);q.fill()}if(!isWat[m]){q.fillStyle=rgb(mixc(col,[255,255,255],.22),m===GHOST?.3:.6);q.beginPath();q.arc(13,12,6,0,7);q.fill()}
+if(m===FROST&&b<3){q.fillStyle='#fff';q.fillRect(14,6,4,20);q.fillRect(6,14,20,4)}
+if(m===FIRE&&b<3)for(const[x,y,c]of[[10,11,'#ffe040'],[21,13,'#40d0ff'],[15,22,'#80ff60']]){q.fillStyle=c;q.beginPath();q.arc(x,y,3,0,7);q.fill()}
+if(m===DRILL&&b<4){q.fillStyle='#5a3208';q.beginPath();q.moveTo(16,4);q.lineTo(26,24);q.lineTo(6,24);q.fill()}
+if(m===CANNON&&b<4){q.fillStyle='#10131c';q.beginPath();q.arc(16,16,7,0,7);q.fill()}
+if(m===LGUN&&b<4){q.fillStyle='#ffd0d8';q.beginPath();q.arc(16,16,5,0,7);q.fill()}
+if(m===ARMOR&&b<4){q.strokeStyle='#3c463f';q.lineWidth=3;q.strokeRect(8,8,16,16)}
+if(m===HEAL&&b<4){q.fillStyle='#fff';q.fillRect(13,7,6,18);q.fillRect(7,13,18,6)}
+if(m===CITY&&b<4){q.fillStyle='#ffe27a';for(const[x,y]of[[9,10],[17,8],[21,15],[11,19],[19,22]])q.fillRect(x,y,4,4)}
+if(m===SMAG&&b<4){q.fillStyle='#ffe060';q.beginPath();q.arc(16,16,14.5,0,Math.PI);q.fill()}
+if(m===EGG&&b<5){q.fillStyle='#6a3fc0';for(const[x,y]of[[10,20],[20,12],[21,22],[11,9]]){q.beginPath();q.arc(x,y,2.6,0,7);q.fill()}}
+if(m===MAGGOT&&b<6){q.strokeStyle='#b0905a';q.lineWidth=2.5;for(const x of[5,11,17]){q.beginPath();q.arc(x-6,16,11,-.85,.85);q.stroke()}q.fillStyle='#2a1a0a';for(const y of[11,21]){q.beginPath();q.arc(24,y,2.6,0,7);q.fill()}}
+if(m===HEATER){q.strokeStyle='#fff3c0';q.lineWidth=3;q.beginPath();q.moveTo(6,12);q.lineTo(26,12);q.moveTo(6,20);q.lineTo(26,20);q.stroke()}
+if(m===NOG&&b<6){q.strokeStyle='#0b5a60';q.lineWidth=3;q.beginPath();q.arc(16,16,7,0,7);q.stroke()}
+if(m===ELEC&&b<5){q.fillStyle='#5a4300';q.beginPath();q.moveTo(18,4);q.lineTo(8,18);q.lineTo(15,18);q.lineTo(13,28);q.lineTo(24,13);q.lineTo(17,13);q.fill()}
+if(m===CAT&&b<5){q.fillStyle='#5b1c78';q.fillRect(9,11,4,5);q.fillRect(19,11,4,5);q.fillRect(10,20,12,3)}
+if(m===CLOCK&&b<5){q.strokeStyle='#c02030';q.lineWidth=3;q.beginPath();q.arc(16,16,11,0,7);q.moveTo(16,8);q.lineTo(16,16);q.lineTo(22,18);q.stroke()}
+if(m===HONEY&&b<5){q.strokeStyle='#9a5a08';q.lineWidth=3;q.beginPath();for(let k=0;k<7;k++)q.lineTo(16+8*Math.cos(k*1.0472),16+8*Math.sin(k*1.0472));q.stroke()}
+if(m===DYN&&b<3){q.fillStyle='#fff';q.fillRect(5,13,22,6)}}spr[m][b]=c}}
+glow=[];for(let b=0;b<14;b++){const c=document.createElement('canvas');c.width=c.height=32;const q=c.getContext('2d'),r=q.createRadialGradient(16,16,0,16,16,16),col=hotC([190,30,10],b/10);r.addColorStop(0,rgb(col,.17));r.addColorStop(1,rgb(col,0));q.fillStyle=r;q.fillRect(0,0,32,32);glow[b]=c}}
+const stars=[];for(let i=0;i<260;i++)stars.push([Math.random(),Math.random(),Math.random()*1.5+.4,.05+Math.random()*.1]);
+const DRAWENT={
+bee(e){g.save();g.translate(e.x,e.y);if(e.vx<0)g.scale(-1,1);g.fillStyle='rgba(225,240,255,.8)';const f=frame%4<2?3:5;g.beginPath();g.ellipse(-1,-4,2.4,f,-.3,0,7);g.fill();g.fillStyle='#ffc928';g.beginPath();g.ellipse(0,0,5.5,3.6,0,0,7);g.fill();g.fillStyle='#2a1c05';g.fillRect(-2.6,-3.2,1.6,6.4);g.fillRect(.6,-3.4,1.6,6.8);g.beginPath();g.arc(4,-.8,.9,0,7);g.fill();g.restore()},
+hammer(e){const k=e.life>12?(36-e.life)/24:1,up=e.life>12?(1.5*(1-k*k)):0;g.save();g.translate(e.x,e.y);g.rotate(e.a-Math.PI/2);g.translate(-120,0);g.rotate(-up);g.fillStyle='#9a6a38';g.fillRect(-10,-36,112,12);g.fillStyle='#8a93ab';g.fillRect(92,-64,56,64);g.fillStyle='#c3cbe0';g.fillRect(92,-64,56,12);g.fillStyle='#5d667e';g.fillRect(92,-10,56,10);g.restore()},
+twister(e){if(e.a==null)return;const f=Math.min(1,e.life/80);g.save();g.translate(e.x,e.y);g.rotate(e.a+Math.PI/2);g.lineWidth=3;for(let i=0;i<10;i++){g.strokeStyle='rgba(205,215,240,'+(.75-i*.04)*f+')';g.beginPath();g.ellipse(Math.sin(frame*.16+i*.7)*(2+i),8-i*9,8+i*3.4,3+i*.7,0,0,7);g.stroke()}g.restore()},
+dragon(e){for(let i=e.seg.length-1;i>=0;i--){const q=e.seg[i],w=13*(1-i/24);g.fillStyle=i%3===0?'#1f7a45':'#37b868';g.beginPath();g.arc(q[0],q[1],w,0,7);g.fill()}
+g.save();g.translate(e.x,e.y);const f=Math.sin(frame*.18)*.5;g.rotate(e.h);g.fillStyle='#e8864a';for(const s of[-1,1]){g.beginPath();g.moveTo(-8,s*4);g.lineTo(-20-f*10,s*(40+f*10));g.lineTo(-28,s*24);g.lineTo(-36,s*28);g.lineTo(-30,s*4);g.fill()}g.restore();
+if(e.fire){g.save();g.translate(e.x,e.y);g.rotate(e.b);g.globalCompositeOperation='lighter';for(let i=0;i<22;i++){const q=((frame*7+i*31)%230),w=q*.27*Math.sin(i*7.3+frame*.2),r=10+q*.14;g.globalAlpha=1-q/240;g.drawImage(glow[i%3?9:12],18+q-r,w-r,r*2,r*2);g.drawImage(glow[8],18+q-r,w*.5-r,r*2,r*2)}g.restore()}
+g.save();g.translate(e.x,e.y);g.rotate(e.fire?e.b:e.h);g.fillStyle='#37b868';g.beginPath();g.arc(0,0,14,0,7);g.fill();g.beginPath();g.ellipse(14,0,12,8,0,0,7);g.fill();g.fillStyle='#ffe9b0';for(const s of[-1,1]){g.beginPath();g.moveTo(-4,s*9);g.lineTo(-18,s*18);g.lineTo(-10,s*6);g.fill()}for(const s of[-1,1]){g.fillStyle='#fff';g.beginPath();g.arc(5,s*7,4,0,7);g.fill();g.fillStyle='#000';g.beginPath();g.arc(6.5,s*7,2,0,7);g.fill()}g.fillStyle='#12502c';g.beginPath();g.arc(22,-3,1.5,0,7);g.arc(22,3,1.5,0,7);g.fill();g.restore()}};
+function drawClocks(){for(let p=0;p<256;p++){if(!ckN[p]||ckT[p]>=FUSE)continue;const x=ckX[p]/ckN[p],y=ckY[p]/ckN[p],s=Math.ceil((FUSE-ckT[p])/60);g.font='800 '+(s<4?44:34)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.lineWidth=7;g.strokeStyle='#200008';g.fillStyle=s<4?'#ff4040':'#fff';g.strokeText(s,x,y);g.fillText(s,x,y)}g.textAlign='left';g.textBaseline='alphabetic'}
+function draw(){const w=cv.width,h=cv.height;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#05060d';g.fillRect(0,0,w,h);
+g.fillStyle='#fff';for(const s of stars){g.globalAlpha=.25+s[2]*.3;const x=((s[0]*w-cam.x*s[3])%w+w)%w,y=((s[1]*h-cam.y*s[3])%h+h)%h;g.fillRect(x,y,s[2],s[2])}g.globalAlpha=1;
+const z=cam.z,sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;g.setTransform(z,0,0,z,w/2-cam.x*z+sx,h/2-cam.y*z+sy);
+const x0=cam.x-w/2/z-12,x1=cam.x+w/2/z+12,y0=cam.y-h/2/z-12,y1=cam.y+h/2/z+12;
+for(const b of bodies){if(b.k==='sun'){const r=g.createRadialGradient(b.x,b.y,b.r*.5,b.x,b.y,b.r*2.6);r.addColorStop(0,'rgba(255,190,60,.8)');r.addColorStop(1,'rgba(255,90,0,0)');g.fillStyle=r;g.beginPath();g.arc(b.x,b.y,b.r*2.6,0,7);g.fill();const q=g.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r);q.addColorStop(0,'#fffbe0');q.addColorStop(.7,'#ffd24a');q.addColorStop(1,'#ff9a1e');g.fillStyle=q;g.beginPath();g.arc(b.x,b.y,b.r,0,7);g.fill()}}
+for(let i=0;i<N;i++){const x=X[i],y=Y[i];if(x<x0||x>x1||y<y0||y>y1)continue;const m=M[i],t=T[i],b=t>1.3?13:t*10|0,s=m===CLOUD||m===STEAM||m===GCLOUD?14:7.4;if(m===NEON){g.fillStyle=`hsl(${(frame*2+x+y)%360},100%,60%)`;g.fillRect(x-3.3,y-3.3,6.6,6.6)}else if(m===SPARK){g.fillStyle=`hsl(${W[i]*360|0},100%,65%)`;g.fillRect(x-2,y-2,4,4)}else g.drawImage(spr[m][b],x-s/2,y-s/2,s,s)}
+g.globalCompositeOperation='lighter';for(let i=0;i<N;i+=2){if(T[i]<.4||WET[M[i]])continue;const x=X[i],y=Y[i];if(x<x0||x>x1||y<y0||y>y1)continue;const b=T[i]>1.3?13:T[i]*10|0;g.drawImage(glow[b],x-16,y-16,32,32)}
+for(const f of fx){const k=f.t/18;g.strokeStyle=`rgba(255,210,130,${(1-k)*.8})`;g.lineWidth=5*(1-k)+1;g.beginPath();g.arc(f.x,f.y,f.r*(.2+.8*k),0,7);g.stroke()}
+for(const b of bolts){const a=1-b.t/14;for(const[lw,c]of[[b.w||7,`rgba(${b.c},${a*.35})`],[2.2,`rgba(255,255,255,${a})`]]){g.strokeStyle=c;g.lineWidth=lw;g.beginPath();g.moveTo(...b.pts[0]);for(const p of b.pts)g.lineTo(...p);g.stroke()}}g.globalCompositeOperation='source-over';
+for(const b of bodies)if(b.k==='hole'){const r=g.createRadialGradient(b.x,b.y,b.r*.8,b.x,b.y,b.r*3);r.addColorStop(0,'rgba(170,90,255,.75)');r.addColorStop(1,'rgba(60,0,140,0)');g.fillStyle=r;g.beginPath();g.arc(b.x,b.y,b.r*3,0,7);g.fill();g.fillStyle='#000';g.beginPath();g.arc(b.x,b.y,b.r,0,7);g.fill();g.strokeStyle='#ffce8a';g.lineWidth=2;g.stroke()}
+for(let i=0;i<N;i++)if(M[i]===ROCKET){const q=Math.hypot(HX[i],HZ[i]);if(q>.6){g.globalCompositeOperation='lighter';g.drawImage(glow[10],X[i]-HX[i]/q*9-9,Y[i]-HZ[i]/q*9-9,18,18)}}g.globalCompositeOperation='source-over';
+for(const e of ents){if(e.k==='worm'){for(let i=e.seg.length-1;i>=0;i--){const q=e.seg[i],w=15*(1-i/34);g.fillStyle=i%3===0?'#7a3f8f':'#b45fc4';g.beginPath();g.arc(q[0],q[1],w,0,7);g.fill()}const a=Math.atan2(e.vy,e.vx);g.save();g.translate(e.x,e.y);g.rotate(a);g.fillStyle='#c874d8';g.beginPath();g.arc(0,0,17,0,7);g.fill();g.fillStyle='#3a0820';g.beginPath();g.arc(8,0,9,0,7);g.fill();g.fillStyle='#fff';for(let t=0;t<7;t++){const b=t*.9;g.beginPath();g.moveTo(8+Math.cos(b)*9,Math.sin(b)*9);g.lineTo(8+Math.cos(b+.35)*9,Math.sin(b+.35)*9);g.lineTo(8+Math.cos(b+.17)*4,Math.sin(b+.17)*4);g.fill()}g.beginPath();g.arc(-5,-9,4,0,7);g.arc(-5,9,4,0,7);g.fill();g.fillStyle='#000';g.beginPath();g.arc(-4,-9,2,0,7);g.arc(-4,9,2,0,7);g.fill();g.restore()}
+else if(e.k==='ufo'){const c=big();g.save();g.translate(e.x,e.y);g.rotate(c?Math.atan2(c.y-e.y,c.x-e.x)-Math.PI/2:0);if(e.beam){g.fillStyle='rgba(120,255,120,.55)';g.fillRect(-5,6,10,e.beam)}g.fillStyle='#9fe8ff';g.beginPath();g.arc(0,-5,11,Math.PI,0);g.fill();g.fillStyle='#4ad04a';g.beginPath();g.arc(0,-8,5,0,7);g.fill();g.fillStyle='#aab2c8';g.beginPath();g.ellipse(0,0,26,8,0,0,7);g.fill();for(let i=-2;i<3;i++){g.fillStyle=(frame/10+i|0)%2?'#ffe060':'#ff6060';g.beginPath();g.arc(i*9,1,2.4,0,7);g.fill()}g.restore()}
+else if(e.k==='chain'){const a=e.a,b=e.b;if(b){const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,n=Math.max(2,Math.round(Math.max(d,e.L)/13)),sag=Math.sqrt(Math.max(0,e.L-d)*Math.min(e.L,400))*.45,th=Math.atan2(dy,dx);g.lineWidth=2.6;for(let i=0;i<=n;i++){const k=i/n,w=Math.sin(k*Math.PI)*sag;g.strokeStyle=i%2?'#cfd6e8':'#8d96ae';g.beginPath();g.ellipse(a.x+dx*k-dy/d*w,a.y+dy*k+dx/d*w,8,i%2?2:4.5,th,0,7);g.stroke()}}
+for(const o of b?[a,b]:[a]){g.fillStyle='#e8ecf8';g.beginPath();g.arc(o.x,o.y,7,0,7);g.fill();g.fillStyle='#5b647e';g.beginPath();g.arc(o.x,o.y,3,0,7);g.fill()}}
+else if(e.k==='ship'){g.save();g.translate(e.x,e.y);g.rotate(Math.atan2(e.ty-e.y,e.tx-e.x));g.fillStyle=frame%6<3?'#ffb040':'#ff7030';g.beginPath();g.moveTo(-10,-4);g.lineTo(-22-Math.random()*7,0);g.lineTo(-10,4);g.fill();g.fillStyle='#e04848';g.beginPath();g.moveTo(-4,0);g.lineTo(-13,-10);g.lineTo(-11,0);g.lineTo(-13,10);g.fill();g.fillStyle='#f2f4fb';g.beginPath();g.moveTo(16,0);g.quadraticCurveTo(6,-8,-10,-5);g.lineTo(-10,5);g.quadraticCurveTo(6,8,16,0);g.fill();g.fillStyle='#50b0ff';g.beginPath();g.arc(4,0,3,0,7);g.fill();g.restore()}
+else if(e.k==='fish'){g.save();g.translate(e.x,e.y);g.rotate(Math.atan2(e.vy,e.vx));const f=Math.sin(frame*.25+e.o)*4;g.fillStyle=`hsl(${e.h},85%,62%)`;g.beginPath();g.ellipse(0,0,8,4.6,0,0,7);g.fill();g.beginPath();g.moveTo(-6,0);g.lineTo(-13,f-4);g.lineTo(-13,f+4);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(4,-1.3,1.8,0,7);g.fill();g.fillStyle='#000';g.beginPath();g.arc(4.6,-1.3,.9,0,7);g.fill();g.restore()}
+else if(e.k==='nova'){const k=1-Math.max(0,e.life)/200,q=24+60*k*k+Math.sin(frame*(.1+k*.5))*3,r=g.createRadialGradient(e.x,e.y,2,e.x,e.y,q);r.addColorStop(0,'#fff');r.addColorStop(.5,k>.75?'#bfe0ff':'#ff8a4a');r.addColorStop(1,'rgba(255,50,20,0)');g.fillStyle=r;g.beginPath();g.arc(e.x,e.y,q,0,7);g.fill()}
+else if(e.k==='bubble'){const a=Math.min(1,e.life/300)*(.55+.45*e.hit),r=g.createRadialGradient(e.x,e.y,e.r*.6,e.x,e.y,e.r);r.addColorStop(0,'rgba(90,200,255,0)');r.addColorStop(1,`rgba(90,200,255,${a*.4})`);g.fillStyle=r;g.beginPath();g.arc(e.x,e.y,e.r,0,7);g.fill();g.strokeStyle=`rgba(190,240,255,${a})`;g.lineWidth=2+3*e.hit;g.stroke();g.beginPath();g.arc(e.x,e.y,e.r*.88,3.5,4.4);g.stroke()}
+else if(DRAWENT[e.k])DRAWENT[e.k](e);
+else if(e.k==='portal'){for(const[px,py,c]of[[e.x,e.y,'80,170,255'],[e.x2,e.y2,'255,160,60']]){if(px==null)continue;const r=g.createRadialGradient(px,py,4,px,py,30);r.addColorStop(0,`rgba(${c},.05)`);r.addColorStop(.7,`rgba(${c},.5)`);r.addColorStop(1,`rgba(${c},0)`);g.fillStyle=r;g.beginPath();g.arc(px,py,30,0,7);g.fill();g.strokeStyle=`rgb(${c})`;g.lineWidth=3;for(let k=0;k<3;k++){const a=frame*.06+k*2.094;g.beginPath();g.arc(px,py,22,a,a+1.3);g.stroke()}}}
+else{const r=g.createRadialGradient(e.x,e.y,4,e.x,e.y,70);r.addColorStop(0,'#fff');r.addColorStop(.35,'rgba(190,230,255,.8)');r.addColorStop(1,'rgba(90,150,255,0)');g.fillStyle=r;g.beginPath();g.arc(e.x,e.y,70,0,7);g.fill()}}
+drawClocks();if(arena)drawArena();else if(!maker)drawTool();if(shake>0)shake*=.88}
+function drawTool(){const{x,y,sx,sy,down}=ptr;g.lineWidth=1.5/cam.z;if(drv){g.strokeStyle='#50aaff';g.beginPath();g.arc(drv.x,drv.y,drv.r,0,7);g.stroke()}
+if(tool==='throw'){const px=down?sx:x,py=down?sy:y,t=thumb(S.sel),zf=sizeOf();g.globalAlpha=.6;g.drawImage(t,px-DW*D*zf/2,py-DH*D*HY*zf/2,DW*D*zf,DH*D*HY*zf);g.globalAlpha=1;
+let v=[0,0];if(down){const dx=x-sx,dy=y-sy;v=Math.hypot(dx,dy)*cam.z>10?throwV(dx,dy):stays(S.planets[S.sel])?[0,0]:rel(orbitV(sx,sy));g.strokeStyle='#ffd080';g.beginPath();g.moveTo(sx,sy);g.lineTo(x,y);g.stroke()}else v=stays(S.planets[S.sel])?[0,0]:rel(orbitV(x,y));
+let qx2=px,qy2=py,vx=v[0],vy=v[1];g.fillStyle=down?'#ffd080':'#8fb0ff';for(let i=0;i<260;i++){if(!stays(S.planets[S.sel])){field(qx2,qy2);vx+=gx*2;vy+=gy*2}qx2+=vx*2;qy2+=vy*2;if(i%5===4){g.globalAlpha=1-i/280;g.beginPath();g.arc(qx2,qy2,2/cam.z,0,7);g.fill()}}g.globalAlpha=1}
+else if((tool==='meteor'||tool==='comet')&&down){g.strokeStyle='#ff9050';g.beginPath();g.moveTo(sx,sy);g.lineTo(x,y);g.stroke()}
+else if(tool==='gamma'&&down){const L=Math.hypot(x-sx,y-sy)||1,ux=(x-sx)/L*9000,uy=(y-sy)/L*9000;g.strokeStyle='rgba(190,120,255,.35)';g.lineWidth=48;g.beginPath();g.moveTo(sx-ux,sy-uy);g.lineTo(sx+ux,sy+uy);g.stroke()}
+else if(tool==='knife'&&down){g.strokeStyle='#fff';g.setLineDash([8/cam.z,6/cam.z]);g.beginPath();g.moveTo(sx,sy);g.lineTo(x,y);g.stroke();g.setLineDash([])}
+else if(tool==='belt'){const h=beltHost(x,y);if(h){g.strokeStyle='#b8c4f0';g.setLineDash([6/cam.z,8/cam.z]);g.beginPath();g.arc(h.x,h.y,Math.max(h.r+25,Math.hypot(x-h.x,y-h.y)),0,7);g.stroke();g.setLineDash([])}}
+else if(tool==='laser'&&down){g.strokeStyle='rgba(255,60,60,.9)';g.lineWidth=6;g.beginPath();g.moveTo(cam.x,cam.y-innerHeight/cam.z/2-40);g.lineTo(x,y);g.stroke();g.strokeStyle='#fff';g.lineWidth=2;g.stroke()}
+else{const r={change:30,grow:60,spin:20,hammer:40,twister:24,dragon:20,chain:16,ship:16,copy:14,bubble:14,rain:50,nova:60,grab:20,paint:13,whirl:200,white:30,worm:17,ufo:26,hand:40,heat:60,freeze:60,erase:34,wave:260,sun:72,hole:22,portal:22,bolt:22,implode:320,drive:24,gamma:24}[tool];if(r){g.strokeStyle={heat:'#ff9040',freeze:'#90e0ff',erase:'#ff7080',portal:ents.some(e=>e.k==='portal'&&e.x2==null)?'#ffa03c':'#50aaff'}[tool]||'#b8c4f0';g.beginPath();g.arc(x,y,r,0,7);g.stroke()}}}
+const rel=v=>{const q=refV();return[v[0]-q[0],v[1]-q[1]]};
+let thumbs={};
+function thumb(i){const p=S.planets[i];if(!p)return document.createElement('canvas');const k=p.d;if(thumbs[i]&&thumbs[i].k===k)return thumbs[i].c;const c=thumbOf(k);thumbs[i]={k,c};return c}
+function thumbOf(k){const c=document.createElement('canvas');c.width=DW*4;c.height=Math.round(DH*4*HY);const q=c.getContext('2d'),a=dec(k);for(let r=0;r<DH;r++)for(let s=0;s<DW;s++){const v=a[r*DW+s];if(v){q.fillStyle=rgb(v===LAVA?[255,120,30]:MAT[v].c);q.beginPath();q.arc((s+.25+(r&1?.5:0))*4,(r+.5)*4*HY,2.5,0,7);q.fill()}}return c}
+function seeAll(snapTo){let a=1e9,b=-1e9,c=1e9,d=-1e9;const put=(x,y,r)=>{a=Math.min(a,x-r);b=Math.max(b,x+r);c=Math.min(c,y-r);d=Math.max(d,y+r)};
+if(clusters.length||bodies.length){clusters.slice(0,12).forEach(q=>put(q.x,q.y,q.r+30));bodies.forEach(q=>put(q.x,q.y,q.r+60))}else for(let i=0;i<N;i++)put(X[i],Y[i],30);
+if(a>b){cam={x:0,y:0,z:1.1};return}cam.z=Math.max(.14,Math.min(1.6,Math.min((innerWidth-260)/(b-a),(innerHeight-120)/(d-c))));cam.x=(a+b)/2-70/cam.z;cam.y=(c+d)/2}
+// ---------- sound ----------
+let ac=null,mute=false;const lastS={};
+function sfx(k,v){if(mute||!ac)return;const n=ac.currentTime;if(n-(lastS[k]||-1)<(k==='boom'?.16:.12))return;lastS[k]=n;const a=ac.createGain();a.connect(ac.destination);
+if(k==='boom'){const s=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*.6,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**2;s.buffer=b;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=140+v*300;s.connect(f);f.connect(a);a.gain.value=.12+.4*v;s.start()}
+else{const o=ac.createOscillator();o.connect(a);const q={pop:[300,600,.12],zap:[900,300,.1],win:[520,1040,.5]}[k];o.frequency.setValueAtTime(q[0],n);o.frequency.exponentialRampToValueAtTime(q[1],n+q[2]);a.gain.setValueAtTime(.12*v,n);a.gain.linearRampToValueAtTime(0,n+q[2]);o.start();o.stop(n+q[2])}}
+// ---------- planet maker ----------
+let maker=false,mi=0,mg=null,mm=1,mt='brush',msz=2,mir=false,undo=[],mdown=0;const mk=$('mk'),mq=mk.getContext('2d');let MS=14;
+function setMaker(on){maker=on;msgT=1;$('maker').style.display=on?'block':'none';if(on){mi=S.sel;mg=dec(S.planets[mi].d);undo=[];sizeMaker()}}
+function sizeMaker(){MS=Math.max(8,Math.min((innerWidth-430)/(DW+1),(innerHeight-76)/(DH*HY+1)));mk.width=(DW+1)*MS;mk.height=(DH*HY+.6)*MS;drawMaker()}
+const mX=(c,r)=>(c+.6+(r&1?.5:0))*MS,mY=r=>(r*HY+.6)*MS;
+function drawMaker(){if(!mg)return;mq.fillStyle='#0c1020';mq.fillRect(0,0,mk.width,mk.height);for(let r=0;r<DH;r++)for(let c=0;c<DW;c++){const v=mg[r*DW+c];mq.fillStyle=v?rgb(v===LAVA?[255,120,30]:MAT[v].c):'#161c33';mq.beginPath();mq.arc(mX(c,r),mY(r),MS*(v?.53:.16),0,7);mq.fill()}}
+function mput(c,r,v){if(c<0||r<0||c>=DW||r>=DH)return;mg[r*DW+c]=v;if(mir){const c2=DW-1-c-(r&1?1:0);if(c2>=0)mg[r*DW+c2]=v}}
+function mpaint(e){const b=mk.getBoundingClientRect(),px=e.clientX-b.left,py=e.clientY-b.top,r=Math.round((py/MS-.6)/HY),c=Math.round(px/MS-.6-(r&1?.5:0)),v=mdown===2?0:mm;if(r<0||c<0||r>=DH||c>=DW)return;
+if(mt==='ring'){const d=Math.round(Math.hypot(cellX(c,r),cellY(r))/D);for(let q=0;q<DH;q++)for(let s=0;s<DW;s++)if(Math.abs(Math.hypot(cellX(s,q),cellY(q))/D-d)<=msz*.5)mg[q*DW+s]=v}
+else if(mt==='fill'){const o=mg[r*DW+c];if(o!==v){const st=[[c,r]];while(st.length){const[a,q]=st.pop();if(a<0||q<0||a>=DW||q>=DH||mg[q*DW+a]!==o)continue;mg[q*DW+a]=v;const k=q&1?0:-1;st.push([a-1,q],[a+1,q],[a+k,q-1],[a+k+1,q-1],[a+k,q+1],[a+k+1,q+1])}}}
+else{const R2=[0,.6,1.6,2.9,4.6][msz];for(let q=r-5;q<=r+5;q++)for(let s=c-6;s<=c+6;s++)if(q>=0&&q<DH&&Math.hypot(cellX(s,q)-cellX(c,r),cellY(q)-cellY(r))/D<=R2)mput(s,q,v)}
+drawMaker()}
+function mcommit(){const p=S.planets[mi],d=enc(mg);if(d!==p.d){p.d=d;p.own=1;store()}}
+function mundo(){if(undo.length){mg=undo.pop();mcommit();drawMaker()}}
+const pushU=()=>{undo.push(mg.slice());if(undo.length>60)undo.shift()};
+mk.onpointerdown=e=>{audio();mk.setPointerCapture(e.pointerId);mdown=e.button===2?2:1;pushU();mpaint(e)};mk.onpointermove=e=>{if(mdown&&mt!=='fill')mpaint(e)};mk.onpointerup=()=>{if(mdown){mdown=0;mcommit();ui()}};mk.oncontextmenu=e=>e.preventDefault();
+const SHAPES={Ball:(x,y,r)=>r<13,Cube:(x,y)=>Math.abs(x)<11&&Math.abs(y)<11,Donut:(x,y,r)=>r<17&&r>8,Star:(x,y,r)=>r<10+7*Math.cos(5*(Math.atan2(y,x)+1.5708)),Heart:(x,y)=>{const a=x/14,b=-y/14+.15;return(a*a+b*b-.7)**3-a*a*b*b*b*1.2<0},Saturn:(x,y,r)=>r<9||(r<19&&r>13),Triangle:(x,y)=>y<11&&y>-15+Math.abs(x)*1.75,Crescent:(x,y,r)=>r<15&&Math.hypot(x-7,y+2)>11,Gear:(x,y,r)=>r<(Math.cos(8*Math.atan2(y,x))>0?17:13)&&r>4,Cross:(x,y)=>(Math.abs(x)<5&&Math.abs(y)<16)||(Math.abs(y)<5&&Math.abs(x)<16),Peanut:(x,y)=>Math.hypot(x-7,y)<8||Math.hypot(x+7,y)<8,Tiny:(x,y,r)=>r<4,Flower:(x,y,r)=>r<9+5*Math.cos(6*Math.atan2(y,x)),Mushroom:(x,y)=>(y<2&&Math.hypot(x,(y-2)*1.1)<15)||(y>=2&&y<14&&Math.abs(x)<5),Cat:(x,y)=>Math.hypot(x,y-2)<12||(y<-4&&y>-16&&Math.abs(Math.abs(x)-8)<(y+16)*.42),Hourglass:(x,y)=>Math.abs(y)<15&&Math.abs(x)<2+Math.abs(y)*.75};
+const PRESETS=[['Water world',(x,y,r)=>r<4?1:r<14?3:0],['Forest world',(x,y,r)=>r>14?0:r<9?1:r<11.5?3:Math.sin(Math.atan2(y,x)*9)>-.3?17:2],['Volcano world',(x,y,r)=>r>13?0:r<7?6:r<11.8?1:Math.sin(Math.atan2(y,x)*6)>.75?20:1],
+['Oil world',(x,y,r)=>r<8?1:r<13?18:0],['Saturn',(x,y,r)=>r<8?5:r>12&&r<17?4:0,.014],['Glue donut',(x,y,r)=>r<17&&r>9?(r>15||r<11?19:5):0],['Cube world',(x,y)=>Math.max(Math.abs(x),Math.abs(y))>11?0:Math.max(Math.abs(x),Math.abs(y))>9?19:1],
+['Pizza',(x,y,r)=>r>15?0:r>13?5:[[4,4],[-5,3],[1,-6],[-6,-5],[7,-3],[-1,9]].some(p=>Math.hypot(x-p[0],y-p[1])<2.2)?6:10],['Smiley',(x,y,r)=>r>14?0:Math.hypot(Math.abs(x)-5,y+4)<2.2?7:r>7&&r<9.3&&y>2?7:5],
+['Eyeball',(x,y,r)=>r>14?0:r<3.5?18:r<7?3:4],['Watermelon',(x,y,r)=>r>15?0:r>13?17:r>12?4:(Math.round(x)*7+Math.round(y)*3)%11===0?7:6],['Big city',(x,y,r)=>r>12?0:r>10?9:7],
+['Bomb',(x,y,r)=>r<10?12:r<12?7:0],['Nuke',(x,y,r)=>r<7?24:r<12?7:0],['Rocket ship',(x,y)=>y>13||y<-15?0:y>11?(Math.abs(x)<6?21:0):Math.abs(x)<(y<-6?(y+15)*.6:5.5)?19:y>5&&Math.abs(x)<y?7:0],
+['Diamond',(x,y)=>Math.abs(x)+Math.abs(y)<13?25:0],['Goo ball',(x,y,r)=>r<8?22:0],['Balloon world',(x,y,r)=>r<12?23:0],['Candy',(x,y,r)=>r>14?0:Math.sin(Math.atan2(y,x)*4+r*.5)>0?14:15],['Giant',(x,y,r)=>r>20?0:r<6?7:r<10?6:r<17?1:Math.sin(Math.atan2(y,x)*4)>0?2:3],
+['Magnet world',(x,y,r)=>r>13?0:r<6?26:r<10?7:1],['Bouncy ball',(x,y,r)=>r<11?27:0],['Frost world',(x,y,r)=>r>13?0:r<5?28:r<9?4:3],
+['Neutron star',(x,y,r)=>r<6?29:0],['Firework show',(x,y,r)=>r<10?30:0],['Ghost planet',(x,y,r)=>r>11?0:r<3?1:32],
+['Fort',(x,y)=>{const q=Math.max(Math.abs(x),Math.abs(y));return q<9?(q>6?7:1):q<11.5&&(Math.round(x/3)+Math.round(y/3))%2===0?34:0}],['Rubber tank',(x,y,r)=>r>13?0:r>10?27:7],
+['Drill star',(x,y,r)=>r<8?7:r<14&&Math.cos(Math.atan2(y,x)*6)>.4?33:0],['Healer ball',(x,y,r)=>r>12?0:r>9?7:r>5?35:1],
+['Popcorn world',(x,y,r)=>r>12?0:r<4?1:38],['Egg nest',(x,y,r)=>r>12?0:r<8?1:r<10?53:(Math.round(x)*3+Math.round(y)*5)%19===0?54:(Math.round(x)+Math.round(y))%3===0?40:53],['Super magnet',(x,y,r)=>r>11?0:r<9?37:1],
+['Space station',(x,y,r)=>r<4||(r>10&&r<14)||(r<14&&(Math.abs(x)<1.2||Math.abs(y)<1.2))?41:0],['Hot core',(x,y,r)=>r>13?0:r<5?42:r<10?1:5]];
+PRESETS.push(['Laser star',(x,y,r)=>r<9?(r<4?35:7):r<13&&Math.cos(Math.atan2(y,x)*8)>.2?43:0],['Armor ball',(x,y,r)=>r>13?0:r>10?44:r>6?1:35]);
+PRESETS.push(['Acid lake',(x,y,r)=>r>13?0:r<7?25:45],['Virus ball',(x,y,r)=>r<8?46:r<9.5?1:0],['Vine world',(x,y,r)=>r>12?0:r<11?1:Math.cos(Math.atan2(y,x)*12)>.5?47:2]);
+PRESETS.push(['Storm ball',(x,y,r)=>r>12?0:r<8?7:48],['Time bomb',(x,y,r)=>r>12?0:r>10?7:50],['Beehive',(x,y)=>{const w=11-Math.abs(y)*.45;return Math.abs(y)<14&&Math.abs(x)<w?(Math.hypot(x,y-6)<2.5?1:51):0}],['Copycat ball',(x,y,r)=>r<10?49:0],
+['Ice cream',(x,y)=>Math.hypot(x,y+6)<9?(Math.hypot(x+2,y+9)<3?4:14):y>0&&y<17&&Math.abs(x)<(17-y)*.5?5:0],['Football',(x,y,r)=>r>13?0:r<3.5||(r>9.5&&Math.cos(Math.atan2(y,x)*5+3.14)>.55)?18:27],['Flower',(x,y,r)=>r<4?10:r<9+5*Math.cos(6*Math.atan2(y,x))?23:0],
+['Dragon food',(x,y,r)=>r>12?0:r<5?30:r<10?38:17],['Layer cake',(x,y)=>Math.abs(x)>13||y>12||y<-12?0:y<-9?(Math.round(x)%5===0?15:4):(y+9)%7<2?14:5]);
+PRESETS.push(['Maggot farm',(x,y,r)=>r>15?0:r>13?8:r>11?(y<-4?4:x<-3?5:x>3?3:2):r<3.5?7:Math.hypot(Math.abs(x)-6,Math.abs(y)-5)<1.3?40:Math.hypot(Math.abs(x)-6,Math.abs(y)-7)<.6?54:r<7?1:53]);
+function presetsP(){const p=panel('Ready-made planets');p.append(txt('Click one to add it to your planets.','dim'));const q=box('g');q.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0';
+for(const[n,fn,sp]of PRESETS){const a=shape(fn),need=[...new Set(a)].map(v=>MAT[v]&&MAT[v].k).filter(k=>k&&!has(k)),d=enc(a),b=btn('',()=>{if(maker)mcommit();S.planets.push({name:n,d,spin:sp||0});closeP();if(maker)sel(S.planets.length-1);else{S.sel=S.planets.length-1;tool='throw';store();ui()}say(n+' added!')},{dis:need.length,tip:need.length?'Win first: '+need.join(', '):''}),c=document.createElement('canvas');c.width=c.height=64;c.getContext('2d').drawImage(thumbOf(d),0,0,64,64);b.style.cssText='display:flex;flex-direction:column;align-items:center;font-size:12px';b.append(c,txt(need.length?'Locked':n));q.append(b)}p.append(q,rowOf(btn('Close',closeP)))}
+// ---------- UI ----------
+const btn=(t,f,o={})=>{const b=document.createElement('button');b.innerHTML=t;b.onclick=()=>{audio();f();b.blur()};if(o.on)b.className='on';if(o.dis)b.disabled=true;if(o.tip)b.title=o.tip;return b};
+const lab=t=>{const d=document.createElement('div');d.className='lab';d.textContent=t;return d};const box=c=>{const d=document.createElement('div');d.className=c;return d};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let paused=false,slow=false;
+function matGrid(){const q=box('g');MAT.forEach((m,i)=>{if(!m||m.hide)return;const ok=has(m.k);q.append(btn(ok?`<span class="sw" style="background:${rgb(i===LAVA?[255,120,30]:m.c)}"></span>${m.n}`:'Locked',()=>{mm=i;ui()},{on:mm===i,dis:!ok,tip:ok?'':'Win it: '+(GOALS.find(z=>z[3]===m.k)||[])[1]}))});return q}
+let tgrp=0,tgTool='';
+function ui(){if(!S)return;const L=$('left');L.innerHTML='';$('msg').style.top=arena?'130px':'64px';
+if(arena){const t=$('top'),b=$('bot');t.innerHTML=b.innerHTML=$('info').innerHTML='';if(arena.guard){L.append(lab('Defend with'));for(const[k,n,tip]of GT)L.append(btn(n,()=>{arena.mode=k;ui();say(tip,2.5)},{on:arena.mode===k,tip}))}t.append(btn(arena.guard?'Stop':'Stop battle',()=>endBattle(false)),btn(mute?'Sound off':'Sound on',()=>{mute=!mute;ui()}));b.append(btn(paused?'Play':'Pause',()=>{paused=!paused;ui()},{on:paused}),btn('Slow-mo',()=>{slow=!slow;ui()},{on:slow}));return}
+if(!maker){if(tool!==tgTool){tgTool=tool;tgrp=Math.max(0,TGROUPS.findIndex(z=>z[1].includes(tool)))}L.append(lab('Tools'));const tb=box('g');TGROUPS.forEach((z,i)=>tb.append(btn(z[0],()=>{tgrp=i;ui()},{on:tgrp===i})));tb.style.cssText='border-bottom:1px solid #46507a;padding-bottom:7px;margin-bottom:2px';L.append(tb);const q=box('g');for(const id of TGROUPS[tgrp][1]){const[k,n,u]=TOOLS.find(z=>z[0]===id);const ok=has(u);q.append(btn(ok?n:'Locked',()=>{tool=k;ui();say(TIP[k],4)},{on:tool===k,dis:!ok,tip:ok?TIP[k]:'Win it: '+(GOALS.find(z=>z[3]===u)||[])[1]}))}L.append(q);
+if(tool==='throw'){L.append(lab('My planets'));const p=box('');p.id='planets';S.planets.forEach((d,i)=>{const b=btn('',()=>{S.sel=i;ui()},{on:S.sel===i}),c=document.createElement('canvas');c.width=56;c.height=56;c.getContext('2d').drawImage(thumb(i),0,0,56,56);const s=document.createElement('span');s.textContent=d.name;b.append(c,s);p.append(b)});L.append(p,btn('More planets',presetsP))}
+if(tool==='paint'||tool==='change'){L.append(lab(tool==='paint'?'Paint with':'Change into'));L.append(matGrid())}}
+else{L.append(lab('Paint with'));L.append(matGrid());
+L.append(lab('Brush'));const t=box('g');for(const[k,n]of[['brush','Brush'],['ring','Whole ring'],['fill','Fill']])t.append(btn(n,()=>{mt=k;ui()},{on:mt===k}));t.append(btn('Mirror',()=>{mir=!mir;ui()},{on:mir}));t.append(btn('Size '+msz,()=>{msz=msz%4+1;ui()}));t.append(btn('Undo',mundo));L.append(t);L.append(lab('Right-click erases'));makerRight()}
+const tp=$('top');tp.innerHTML='';tp.append(btn(maker?'Back to space':'Planet maker',()=>{if(maker)mcommit();setMaker(!maker);ui()},{on:maker}),btn('Battle',battleP),btn('Goals '+Object.keys(S.done).length+'/'+GOALS.length,goalsP),btn('Saves: '+esc((idx.find(i=>i.id===cur)||{}).name||''),savesP),btn(mute?'Sound off':'Sound on',()=>{mute=!mute;ui()}),btn('Help',helpP));
+const b=$('bot');b.innerHTML='';if(!maker)b.append(btn(paused?'Play':'Pause',()=>{paused=!paused;ui()},{on:paused}),btn('Slow-mo',()=>{slow=!slow;ui()},{on:slow}),btn('Rewind',rewind),btn('See all',()=>seeAll()),btn('Clear space',clearP));if(!maker&&tool==='throw')b.prepend(btn('Size: '+SIZES[S.size==null?1:S.size][0],()=>{S.size=((S.size==null?1:S.size)+1)%4;ui();store()},{tip:'How big the next planet is'}))}
+function makerRight(){const r=$('mright'),p=S.planets[mi];r.innerHTML='';const i=document.createElement('input');i.type='text';i.maxLength=16;i.value=p.name;i.oninput=()=>{p.name=i.value||'Planet'};i.onchange=store;r.append(lab('Name'),i);
+const sl=document.createElement('input');sl.type='range';sl.min=0;sl.max=50;sl.value=(p.spin||0)*1000;const l=lab('');const tx=()=>l.textContent='Spin: '+(sl.value<1?'none':sl.value<12?'slow':sl.value<22?'fast':'CRAZY');tx();sl.oninput=()=>{p.spin=sl.value/1000;p.own=1;tx()};sl.onchange=store;r.append(l,sl);
+r.append(lab('Start from a shape'));const q=box('g');for(const k in SHAPES)q.append(btn(k,()=>{pushU();mg=shape((x,y,d)=>SHAPES[k](x,y,d)?mm:0);mcommit();drawMaker();say('Undo brings the old one back')}));r.append(q);
+r.append(lab('Planets'));const z=box('g');z.append(btn('Ready-made',presetsP),btn('New planet',()=>{mcommit();S.planets.push({name:'Planet '+(S.planets.length+1),d:enc(shape((x,y,d)=>d<9?1:0)),spin:0});sel(S.planets.length-1)}),btn('Copy',()=>{mcommit();S.planets.push({...S.planets[mi],name:(p.name+' 2').slice(0,16)});sel(S.planets.length-1)}));
+if(S.planets.length>1){let a=false;const d=btn('Delete',()=>{if(!a){a=true;d.textContent='Sure? Click again';return}S.planets.splice(mi,1);sel(Math.max(0,mi-1))});z.append(d)}r.append(z);
+const ls=box('g');S.planets.forEach((d,k)=>ls.append(btn(esc(d.name),()=>{mcommit();sel(k)},{on:k===mi})));ls.style.maxHeight='190px';ls.style.overflow='auto';r.append(ls)}
+function sel(i){S.sel=mi=i;thumbs={};mg=dec(S.planets[i].d);undo=[];drawMaker();store();ui()}
+function panel(t){const p=$('panel');p.innerHTML=`<h2>${t}</h2>`;$('veil').style.display='flex';return p}const closeP=()=>$('veil').style.display='none';
+$('veil').onpointerdown=e=>{if(e.target===$('veil'))closeP()};
+const rowOf=(...a)=>{const d=box('row');d.append(...a);return d};const txt=(t,c)=>{const d=box(c||'grow');d.textContent=t;return d};
+function clearP(){drv=null;const p=panel('Clear space?');p.append(txt('This removes every planet, sun and black hole from space. Your planet designs stay. Rewind brings it back.'),rowOf(btn('Clear it',()=>{snap();held=null;N=0;bodies=[];ents=[];clusters=[];trackers=[];launches=[];booms=[];shower=0;closeP()}),btn('Solar system',()=>{snap();solar();seeAll();closeP()}),btn('Earth and Moon again',()=>{snap();starterSpace();seeAll();closeP()}),btn('Cancel',closeP)))}
+function goalsP(){const p=panel('Goals');p.append(txt(S.open?'Everything is already unlocked in this save.':'Every goal wins you a new tool or material.','dim'));for(const[k,t,w]of GOALS){const n={colony:5,vine:200,people:50,block:200,rain:500,pop:100,hatch:10,paintp:300,burn:100,comets:5,lava:100,wormfood:500,city:20,boil:100,sunfood:200,holefood:400,slice:10,belt:3,icy:200,portal:300,zap:20,boom:50,hammer:10,grow:300,tick:50,bees:30,twist:300,shock:100,toast:300}[k],c=S.done[k]?'':n?` (${S.cnt[k]||0}/${n})`:'';p.append(rowOf(txt((S.done[k]?'\u2705 ':'\u2B1C ')+t+c),txt(w,'dim')))}p.append(rowOf(btn('Close',closeP)))}
+function helpP(){const p=panel('How to play');for(const t of['Pick a planet and drag to throw it. Just click to put it in orbit.','Dots show where it will go.','Planets are made of pieces with real gravity: they crack, melt, and pull themselves back together.','Planet maker: paint your own planet, any shape, any material.','Size (at the bottom) makes the next planet small, big or giant.','Every crash gets a smash score. Try to beat your biggest smash!','Battle: pick a planet you made and smash 8 bosses, the computer or a friend.','Missions: 12 little jobs in space. Each one wins you a new planet.','Grass spreads near water and grows cities, if you leave a planet alone.','Mouse wheel zooms. Right-drag or WASD moves the view. F sees everything. Space pauses.'])p.append(rowOf(txt(t)));p.append(rowOf(btn('Close',closeP)))}
+function savesP(){store();const p=panel('Saves');for(const s of idx){const i=document.createElement('input');i.type='text';i.value=s.name;i.maxLength=20;i.className='grow';i.onchange=()=>{s.name=i.value||'Space';wr('index',idx);ui()};const r=rowOf(i,btn(s.id===cur?'Playing':'Play',()=>{if(s.id!==cur){store();openSave(s.id)}closeP()},{on:s.id===cur}));
+if(idx.length>1){let a=false;const d=btn('Delete',()=>{if(!a){a=true;d.textContent='Sure?';return}idx=idx.filter(q=>q!==s);try{localStorage.removeItem(PRE+'s_'+s.id)}catch(e){}wr('index',idx);if(s.id===cur){cur=null;openSave(idx[0].id)}savesP()});r.append(d)}p.append(r)}
+p.append(rowOf(btn('New save (win things with goals)',()=>{store();openSave(newSave('Space '+(idx.length+1)));closeP()}),btn('New save (everything open)',()=>{store();openSave(newSave('Space '+(idx.length+1),1));closeP()})),rowOf(btn('Close',closeP)))}
+let msgT=0;function say(t,s){const m=$('msg');m.innerText=t;m.style.opacity=1;msgT=(s||3)*60}
+// ---------- input ----------
+function audio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume()}
+const wx=e=>(e.clientX-innerWidth/2)/cam.z+cam.x,wy=e=>(e.clientY-innerHeight/2)/cam.z+cam.y;let mouse={clientX:700,clientY:400};
+cv.onpointerdown=e=>{audio();cv.setPointerCapture(e.pointerId);mouse=e;if(e.button){pan=[e.clientX,e.clientY];return}if(arena){if(arena.guard){ptr.x=wx(e);ptr.y=wy(e);ptr.down=true}return}ptr.x=ptr.sx=wx(e);ptr.y=ptr.sy=wy(e);ptr.down=true;if(['erase','hand','heat','laser','paint','whirl','freeze','grab','rain','change','grow'].includes(tool))snap();if(tool==='grab')grabAt(ptr.x,ptr.y)};
+cv.onpointermove=e=>{mouse=e;if(pan){cam.x-=(e.clientX-pan[0])/cam.z;cam.y-=(e.clientY-pan[1])/cam.z;pan=[e.clientX,e.clientY]}ptr.x=wx(e);ptr.y=wy(e)};
+cv.onpointerup=e=>{if(pan){pan=null;return}if(ptr.down){ptr.down=false;release()}};cv.onpointercancel=()=>{pan=null;ptr.down=false};cv.oncontextmenu=e=>e.preventDefault();
+cv.onwheel=e=>{e.preventDefault();const x=wx(e),y=wy(e);cam.z=Math.max(.12,Math.min(5,cam.z*Math.exp(-e.deltaY*.0012)));cam.x=x-(e.clientX-innerWidth/2)/cam.z;cam.y=y-(e.clientY-innerHeight/2)/cam.z};
+const keys={};onkeydown=e=>{if(e.target.tagName==='INPUT')return;keys[e.code]=1;if(e.code==='Escape')closeP();if(maker){if(e.code==='KeyZ')mundo();return}if(arena&&e.code.startsWith('Arrow'))e.preventDefault();if(arena&&arena.guard&&/^Digit[1-4]$/.test(e.code)){arena.mode=GT[e.code[5]-1][0];ui()}if(e.code==='Space'){e.preventDefault();paused=!paused;ui()}if(e.code==='KeyF'&&!arena)seeAll()};onkeyup=e=>{keys[e.code]=0};onblur=()=>{for(const k in keys)keys[k]=0};
+onresize=()=>{cv.width=innerWidth;cv.height=innerHeight;if(maker)sizeMaker()};addEventListener('pagehide',()=>store());
+let lastF=0,infoT=0;
+function loop(t){requestAnimationFrame(loop);if(t-lastF<15)return;lastF=t;
+if(!maker){const v=arena||drv?0:9/cam.z;if(keys.KeyA)cam.x-=v;if(keys.KeyD)cam.x+=v;if(keys.KeyW)cam.y-=v;if(keys.KeyS)cam.y+=v;ptr.x=wx(mouse);ptr.y=wy(mouse);
+if(ptr.down&&!arena&&tool==='paint'&&$('veil').style.display!=='flex')paintSpace();
+if(!paused&&$('veil').style.display!=='flex'){const ts=slow?.25:1;step(ts);if(arena&&arena.done)endBattle(true);const[a,b]=arena?[0,0]:refV();if(drv){cam.x+=(drv.x-cam.x)*.08;cam.y+=(drv.y-cam.y)*.08}cam.x+=a*ts;cam.y+=b*ts;ptr.sx+=a*ts;ptr.sy+=b*ts}for(const f of fx)f.t++;fx=fx.filter(f=>f.t<18);for(const b of bolts)b.t++;bolts=bolts.filter(b=>b.t<14);draw()}
+if(msgT>0&&--msgT===0)$('msg').style.opacity=0;
+if(++infoT%20===0)$('info').innerHTML=maker||arena?'':`Pieces: ${N.toLocaleString()}<br>Planets and chunks: ${clusters.length}`+(cities?`<br>People: ${(cities*12000).toLocaleString()}`:'')+(S.smash?`<br>Biggest smash: ${S.smash.toLocaleString()}`:'')+(sm.last?`<br>Last smash: ${sm.last.toLocaleString()}`:'');
+if(infoT%600===0)store()}
+function boot(){cv.width=innerWidth;cv.height=innerHeight;makeSprites();idx=rd('index')||[];if(!idx.length)newSave('My space');const c=rd('cur');openSave(idx.some(i=>i.id===c)?c:idx[0].id);say('Drag to throw a planet at Earth!',7);requestAnimationFrame(loop)}
+// ---------- space missions + build-off ----------
+// Paste this whole block right before the last "boot();" line. It needs no other change:
+// it wraps the functions it has to change. Only names starting with "ms" are new.
+// No mission and no build-off has a clock that makes you lose.
+let msM=null,msDuel=null;
+const msFuel=new Set(['hand','heat','rain','laser','freeze','erase','whirl','paint']);
+const msPut=(fn,x,y,vx,vy,spin)=>{const n0=N;demo=true;launch({d:enc(shape(fn)),spin:spin||0},x,y,vx||0,vy||0,1);demo=false;let r=0;for(let i=n0;i<N;i++)r=Math.max(r,Math.hypot(X[i]-x,Y[i]-y));return{x,y,vx:vx||0,vy:vy||0,tag,r:r+16,n0:N-n0,n:N-n0}};
+const msHole=(x,y,m)=>bodies.push({k:'hole',id:7,x,y,vx:0,vy:0,m,r:8+Math.sqrt(m)*.28});
+const msNum=f=>{let n=0;for(let i=0;i<N;i++)if(!KILL[i]&&f(i))n++;return n};
+const msBurn=i=>M[i]===FOREST&&T[i]>.25;
+const msHp=o=>o.n/o.n0;
+const msEarth=(x,y,r)=>r>12?0:r<4?7:r<10?1:Math.sin(Math.atan2(y,x)*3)>0?2:3;
+// id: in saves, never change it. t: name, d: what to do, tools: [tool, how many] (a number of uses, or fuel for tools you hold)
+// go: build the place, win/lose: checked all the time, show: the number on the screen, star: how many stars (1-3), prize: a planet you win
+const msList=[
+{id:'rock',t:'Rock breaker',d:'Break the rock ball until less than half is left',keep:90,tools:[['meteor',8]],
+go:m=>{m.a=msPut((x,y,r)=>r<9?1:0,0,0)},win:m=>msHp(m.a)<.5,lose:m=>msOut(m),show:m=>Math.round(msHp(m.a)*100)+'% left',star:m=>m.left.meteor>=4?3:m.left.meteor>=2?2:1,how:'Save meteors',
+prize:['Cheese moon',(x,y,r)=>r>12?0:[[4,4],[-5,2],[1,-6],[-3,8],[7,-3]].some(p=>Math.hypot(x-p[0],y-p[1])<2.2)?0:10]},
+{id:'fire',t:'Space firefighter',d:'Sparks set the trees on fire! Cool them with the Freeze ray. Save more than 40%',tools:[['freeze',1200]],
+go:m=>{m.a=msPut((x,y,r)=>r>14?0:r<10?1:Math.cos(Math.atan2(y,x)*8)>.3?17:0,0,0);m.n=msNum(i=>M[i]===FOREST);m.k=0;m.next=60},
+tick:(m,ts)=>{m.next-=ts;if(m.k>=8||m.next>0)return;const a=[0,3,6,1,4,7,2,5][m.k]*.7854,x=m.a.x+Math.cos(a)*78,y=m.a.y+Math.sin(a)*78;for(let i=0;i<N;i++)if(M[i]===FOREST&&Math.hypot(X[i]-x,Y[i]-y)<11)T[i]=.9;fx.push({x,y,r:34,t:0});sfx('zap',.5);m.k++;m.next=270},
+win:m=>m.k>=8&&msNum(msBurn)===0,lose:m=>msNum(i=>M[i]===FOREST)<m.n*.4,show:m=>'Trees: '+Math.round(msNum(i=>M[i]===FOREST)/m.n*100)+'%   Sparks: '+m.k+'/8',star:m=>{const q=msNum(i=>M[i]===FOREST)/m.n;return q>.8?3:q>.6?2:1},how:'Save more trees',
+prize:['Fire truck',(x,y)=>Math.hypot(Math.abs(x)-7,y-7)<3?27:Math.abs(x)<13&&y>-4&&y<6?(y<-1&&x>6?4:12):y>-7&&y<-5&&x<5&&x>-13?7:0]},
+{id:'pizza',t:'Pizza party',d:'Slice the pizza into 4 big pieces at the same time',tools:[['knife',5]],
+go:()=>{msPut((x,y,r)=>r>14?0:r>12?5:(Math.round(x)*7+Math.round(y)*3)%13===0?6:10,0,0)},win:m=>msParts(m,25)>=4,lose:m=>msOut(m),show:m=>'Big pieces: '+msParts(m,25),star:m=>m.left.knife>=3?3:m.left.knife>=1?2:1,how:'Save cuts',
+prize:['Burger',(x,y)=>Math.abs(x)>12?0:y>4&&y<9?5:y>1&&y<=4?17:y>-1&&y<=1?10:y>-4&&y<=-1?20:y<=-4&&Math.hypot(x,(y+4)*1.6)<12?5:0]},
+{id:'race',t:'Ring race',d:'Drive through all 6 rings with W A S D',tools:[['drive',0]],
+go:m=>{m.a=msPut((x,y,r)=>r<6?7:r<8?27:0,0,0);drv={x:0,y:0,vx:0,vy:0,r:m.a.r+20,tag:m.a.tag};m.k=0;m.rings=[[260,0],[480,-200],[300,-420],[-40,-380],[-260,-180],[-120,120]];
+for(const[x,y]of[[380,-90],[410,-330],[130,-410],[-160,-290],[-200,-20]])for(let q=0;q<7;q++)add(x+(q?Math.cos(q)*6.2:0),y+(q?Math.sin(q)*6.2:0),0,0,NOG,0,0,0)},
+tick:m=>{const r=m.rings[m.k];if(r&&Math.hypot(m.a.x-r[0],m.a.y-r[1])<46){m.k++;sfx('pop',.7)}},win:m=>m.k>=6,lose:m=>!drv||msHp(m.a)<.4,show:m=>'Rings: '+m.k+'/6',star:m=>m.t<60*28?3:m.t<60*45?2:1,how:'Be fast',
+prize:['Race planet',(x,y,r)=>r>12?0:r>10?27:Math.abs(x)<1.6?15:(Math.floor((x+20)/3)+Math.floor((y+20)/3))%2?7:4]},
+{id:'ice',t:'Wake up the frozen world',d:'Melt all the ice, but do not boil the water!',tools:[['heat',900]],
+go:()=>{msPut((x,y,r)=>r>12?0:r<9?1:4,0,0)},win:()=>msNum(i=>M[i]===ICE)<10,lose:m=>msSteam()>=60||msOut(m),show:()=>'Ice: '+msNum(i=>M[i]===ICE)+'   Steam: '+msSteam()+'/60',star:m=>{const s=msSteam();return s<15?3:s<35?2:1},how:'Make less steam',
+prize:['Snow globe',(x,y,r)=>r>14?0:r>12.5?4:y>9?2:Math.abs(x)<(y+6)*.45&&y>-6?17:(Math.round(x)*5+Math.round(y)*3)%17===0?4:8]},
+{id:'hole',t:'Black hole rescue',d:'Pull the little planet away from the black hole',tools:[['hand',700]],
+go:m=>{msHole(0,0,2500);m.a=msPut((x,y,r)=>r>8?0:r<5?1:2,300,0)},win:m=>Math.hypot(m.a.x-bodies[0].x,m.a.y-bodies[0].y)>620,lose:m=>msHp(m.a)<.5||msOut(m),show:m=>'Distance: '+Math.round(Math.hypot(m.a.x-bodies[0].x,m.a.y-bodies[0].y))+'/620',star:m=>msHp(m.a)>.9?3:msHp(m.a)>.7?2:1,how:'Keep the planet whole',
+prize:['Lifeboat',(x,y)=>y>0&&y<8&&Math.abs(x)<14-y*.6?(y<2?4:12):Math.abs(x)<1&&y>-12&&y<=0?1:x>1&&x<8&&y>-11&&y<-3&&x<(y+12)?4:0]},
+{id:'bombs',t:'Chain reaction',d:'Blow up every bomb with only 2 lightning bolts',tools:[['bolt',2]],
+go:()=>{for(const[x,y]of[[-300,0],[-246,10],[-192,0],[-138,-12],[-84,0],[110,0],[164,12],[218,0],[272,-10],[326,0]])for(let q=0;q<19;q++){const a=q<7?q*1.047:q*.5236,d=q?q<7?D:D*1.93:0;add(x+Math.cos(a)*d,y+Math.sin(a)*d,0,0,DYN,0,0,0)}},
+win:()=>msNum(i=>M[i]===DYN)<6,lose:m=>msOut(m),show:()=>'Bomb pieces: '+msNum(i=>M[i]===DYN),star:m=>m.left.bolt>=1?3:msNum(i=>M[i]===DYN)===0?2:1,how:'Use 1 bolt',
+prize:['Big bomb',(x,y)=>Math.hypot(x,y-3)<11?(Math.hypot(x+4,y+1)<2?4:20):Math.abs(x)<2&&y>-12&&y<-6?5:Math.hypot(x,y+14)<2.4?12:0]},
+{id:'junk',t:'Space cleaner',d:'Push the space junk into the black hole',tools:[['hand',1500]],
+go:m=>{msHole(0,0,1500);m.n=0;for(let k=0;k<160;k++){const a=k*2.4,d=230+(k*37%190),v=Math.sqrt(G*1500/d);add(Math.cos(a)*d,Math.sin(a)*d,-Math.sin(a)*v,Math.cos(a)*v,k%3?7:1,0,0,0);m.n++}},
+win:()=>N<40,lose:m=>msOut(m),show:()=>'Junk left: '+N,star:m=>m.left.hand>900?3:m.left.hand>400?2:1,how:'Save hand power',
+prize:['Trash can',(x,y)=>y>-9&&y<13&&Math.abs(x)<9-y*.15?(Math.round(x)%3===0?1:7):y>-12&&y<-9&&Math.abs(x)<11?7:y>-14&&y<=-12&&Math.abs(x)<3?1:0]},
+{id:'colony',t:'A new home',d:'The planet is too hot! Cool it with a little Rain, then land 2 ships. Ships can not land on water',tools:[['rain',400],['ship',5]],
+go:()=>{msPut((x,y,r)=>r>9?0:r<7.4?1:6,0,0)},win:()=>msNum(i=>M[i]===CITY)>=4,lose:m=>m.left.ship<=0&&!ents.some(e=>e.k==='ship')&&m.idle>60,show:()=>'City pieces: '+msNum(i=>M[i]===CITY)+'/4',star:m=>m.left.ship>=2?3:m.left.ship>=1?2:1,how:'Save ships',
+prize:['Castle world',(x,y,r)=>r<9?(r<5?7:1):r<10.5?2:y<-9&&y>-17&&Math.abs(x)<7?(y<-14&&Math.round(x)%3===0?0:9):0]},
+{id:'own',t:'Bring your own planet',d:'Smash the iron fort with planets YOU made',keep:90,tools:[['throw',4]],
+go:m=>{m.a=msPut((x,y)=>{const q=Math.max(Math.abs(x),Math.abs(y));return q>10?0:q>5?7:1},0,0)},win:m=>msHp(m.a)<.5,lose:m=>msOut(m),show:m=>Math.round(msHp(m.a)*100)+'% of the fort left',star:m=>m.left.throw>=3?3:m.left.throw>=2?2:1,how:'Save throws',
+prize:['Hammer',(x,y)=>y>-14&&y<-5&&Math.abs(x)<11?7:Math.abs(x)<2.2&&y>=-5&&y<17?17:0]},
+{id:'storm',t:'Save the Earth',d:'Stop 8 antimatter rocks. Keep more than 60% of Earth!',tools:[['laser',1500],['wave',3]],
+go:m=>{m.a=msPut(msEarth,0,0);m.k=0;m.next=90},tick:(m,ts)=>{m.next-=ts;if(m.k<8&&m.next<=0){const a=-.35-[0,5,2,7,3,6,1,4][m.k]*.35,x=m.a.x+Math.cos(a)*620,y=m.a.y+Math.sin(a)*620,v=2.2+m.k*.1;msPut((x,y,r)=>r<3?13:0,x,y,m.a.vx-Math.cos(a)*v,m.a.vy-Math.sin(a)*v);m.k++;m.next=210}},
+win:m=>m.k>=8&&m.next<-160,lose:m=>msHp(m.a)<.6,show:m=>'Rocks: '+m.k+'/8   Earth: '+Math.round(msHp(m.a)*100)+'%',star:m=>msHp(m.a)>.85?3:msHp(m.a)>.72?2:1,how:'Keep Earth whole',
+prize:['Super Earth',(x,y,r)=>r>15?0:r<5?25:r<9?7:r<13?1:Math.sin(Math.atan2(y,x)*4)>0?2:3]},
+{id:'doom',t:'Doomsday rock',d:'A giant antimatter rock is coming! Keep more than 65% of Earth',tools:[['laser',900],['wave',3],['bubble',1],['bolt',3]],
+go:m=>{m.a=msPut(msEarth,0,0);m.b=msPut((x,y,r)=>r<8?13:0,850,-240,-1.9,.5)},win:m=>m.t>60*14&&msFar(m),lose:m=>msHp(m.a)<.65,show:m=>'Earth: '+Math.round(msHp(m.a)*100)+'%',star:m=>msHp(m.a)>.95?3:msHp(m.a)>.8?2:1,how:'Keep Earth whole',
+prize:['Death moon',(x,y,r)=>r>15?0:Math.hypot(x-6,y+6)<3.5?43:Math.abs(y)<1?20:r>12?44:7]}];
+// a planet you take care of: keeps its middle and how many of its own pieces are still there
+function msTrack(o,ts){o.x+=o.vx*ts;o.y+=o.vy*ts;o.n=push(o,0,0,99)}
+const msParts=(m,n)=>clusters.filter(c=>c.n>=n).length;
+const msSteam=()=>msNum(i=>M[i]===STEAM);
+// all tools are used up and nothing has happened for a while
+const msOut=m=>m.idle>60*9&&Object.keys(m.left).every(k=>k==='drive'||m.left[k]<=0);
+// the rock is gone, has hit, or has flown past
+const msFar=m=>m.b.n<20||Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y)<m.b.r+m.a.r||(m.b.x-m.a.x)*(m.b.vx-m.a.vx)+(m.b.y-m.a.y)*(m.b.vy-m.a.vy)>0;
+const msOpen=i=>S.open||i<3||(S.mis||{})[msList[i].id]||msList.slice(0,i).filter(q=>(S.mis||{})[q.id]).length>=i-2;
+function msStart(i){if(arena||msM)return;const q=msList[i];if(maker){mcommit();setMaker(false)}held=null;const space=packSpace();snap();
+const keep={space,snap:snaps.pop(),snaps,tag,shower,drv,cam:{...cam},size:S.size,tool,calm:CALM.slice()};snaps=[];drv=null;N=0;bodies=[];ents=[];clusters=[];trackers=[];launches=[];booms=[];fx=[];bolts=[];shower=0;tag=0;paused=false;ptr.down=false;CALM.fill(0);
+const m={keep,i,q,t:0,idle:0,over:0,won:false,left:{}};for(const[k,n]of q.tools)m.left[k]=n;msM=m;S.size=1;tool=q.tools[0][0];cam={x:0,y:0,z:(['rock','fire','pizza','ice','colony'].includes(q.id)?1.7:1)*Math.min((innerWidth-240)/1000,(innerHeight-190)/760)};q.go(m);closeP();ui();say(q.t,3)}
+function msLeave(){const m=msM;if(!m)return;const k=m.keep;msM=null;restore(k.snap);snaps=k.snaps;tag=k.tag;shower=k.shower;drv=k.drv;cam=k.cam;S.size=k.size;tool=k.tool;CALM.set(k.calm);bolts=[];ptr.down=false;held=null;msAnalyse()}
+// the groups of pieces are needed at once for the camera
+function msAnalyse(){for(let i=0;i<N;i++)uf[i]=i;const h=new Map(),key=(a,b)=>a*100003+b;for(let i=0;i<N;i++){const cx=Math.floor(X[i]/CS),cy=Math.floor(Y[i]/CS);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const j of h.get(key(cx+a,cy+b))||[])if((X[i]-X[j])**2+(Y[i]-Y[j])**2<CS*CS)uni(i,j);const k=key(cx,cy),l=h.get(k);if(l)l.push(i);else h.set(k,[i])}const d=demo;demo=true;analyse();demo=d}
+function msEnd(show){const m=msM,q=m.q,s=m.won?m.s:0;msLeave();let first=false;if(m.won){S.mis=S.mis||{};first=!S.mis[q.id];S.mis[q.id]=Math.max(S.mis[q.id]||0,s);if(first)S.planets.push({name:q.prize[0],d:enc(shape(q.prize[1])),spin:0})}store();
+if(show){const p=panel(m.won?'Mission done! '+'\u2B50'.repeat(s):'Not this time!');
+if(first){p.append(txt('You won a new planet: '+q.prize[0]+'!'));p.append(pic(S.planets[S.planets.length-1].d))}
+if(m.won&&s<3)p.append(txt('Want more stars? '+q.how+'.','dim'));if(!m.won)p.append(txt(q.d+'.','dim'));
+const nx=m.i+1;p.append(rowOf(...(m.won&&msList[nx]&&msOpen(nx)?[btn('Next mission',()=>msStart(nx))]:[]),btn('Try again',()=>msStart(m.i)),btn('Missions',msPanel),btn('Back to space',closeP)))}ui()}
+function msPanel(){if(maker){mcommit();setMaker(false);ui()}const p=panel('Space missions'),got=S.mis||{};p.style.width='600px';p.append(txt('Every mission you finish gives you a new planet. Stars: '+Object.values(got).reduce((a,b)=>a+b,0)+'/'+msList.length*3,'dim'));const g2=box('');g2.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0';
+msList.forEach((q,i)=>{const o=msOpen(i),s=got[q.id]||0,b=btn('',()=>msStart(i),{dis:!o,tip:o?q.d:'Finish more missions first'});b.style.textAlign='left';b.append(txt((i+1)+'. '+(o?q.t:'Locked'),'x'),txt(s?'\u2B50'.repeat(s)+'\u2606'.repeat(3-s):'\u2606\u2606\u2606','dim'));g2.append(b)});p.append(g2,rowOf(btn('Close',closeP)))}
+function msHud(){const m=msM,w=cv.width;
+if(m.rings)m.rings.forEach(([x,y],k)=>{if(k<m.k)return;const on=k===m.k;g.strokeStyle=on?'#ffe060':'rgba(140,170,255,.5)';g.lineWidth=on?6:3;g.beginPath();g.arc(x,y,40,0,7);g.stroke();g.fillStyle=g.strokeStyle;g.font='700 24px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(k+1,x,y)});
+// an arrow at the edge points to the next ring
+if(m.rings&&m.rings[m.k]){const[x,y]=m.rings[m.k],hw=cv.width/2/cam.z-26,hh=cv.height/2/cam.z-26,ex=x-cam.x,ey=y-cam.y;if(Math.abs(ex)>hw||Math.abs(ey)>hh){const k=Math.min(hw/Math.abs(ex||1),hh/Math.abs(ey||1));g.fillStyle='#ffe060';g.beginPath();g.arc(cam.x+ex*k,cam.y+ey*k,12,0,7);g.fill()}}
+g.setTransform(1,0,0,1,0,0);g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle='#fff';g.font='600 18px system-ui';g.fillText(m.q.d,w/2,76);g.font='700 22px system-ui';g.fillStyle='#ffd080';g.fillText(m.q.show(m),w/2,104);g.textAlign='left'}
+// ---------- build-off: both players build with the same number of pieces, then fight ----------
+const msSum=a=>{let n=0;for(const v of a)if(v)n++;return n};
+function msDuelP(lim){const p=panel('Build-off');let L=lim||(msDuel&&msDuel.L)||400;p.append(txt('Two players. You both build a planet with the same number of pieces. Then you fight!'));p.append(lab('How many pieces each?'));
+p.append(rowOf(...[200,400,700].map(n=>btn(n,()=>msDuelP(n),{on:L===n}))));p.append(rowOf(btn('Start building',()=>msBuild(0,L)),btn('Close',closeP)))}
+// the two build-off planets stay in My planets, marked with duel:1 and duel:2, so you can make them better next time
+function msBuild(k,L){if(arena||msM)return;if(maker)mcommit();const old=msDuel,ball=enc(shape((x,y,r)=>r<6?1:0));let i=S.planets.findIndex(p=>p.duel===k+1&&msSum(dec(p.d))<=L);if(i<0){S.planets.push({name:'Player '+(k+1),d:ball,spin:0,duel:k+1});i=S.planets.length-1}
+msDuel={k,L,i,ids:k?[old.ids[0],i]:[i],back:k?old.back:S.sel,wins:old?old.wins:[0,0]};S.sel=i;thumbs={};closeP();setMaker(true);ui();say('Player '+(k+1)+', build your planet!',4)}
+function msStopBuild(){const d=msDuel;if(!d)return;mcommit();S.sel=Math.min(d.back,S.planets.length-1);msDuel=null;setMaker(false);store();ui()}
+function msReady(){const d=msDuel;mcommit();if(!fightable(S.planets[d.i].d))return say('Use at least 60 pieces that are not Ghost');if(d.k===0)return msBuild(1,d.L);
+const[a,b]=d.ids.map(i=>S.planets[i]);msDuel=null;setMaker(false);S.sel=Math.min(d.back,S.planets.length-1);
+if(!startBattle({a,b,an:a.name,bn:b.name,cpu:0,boss:-1,duel:{L:d.L,wins:d.wins}})){ui()}}
+function msDuelRight(){const r=$('mright'),d=msDuel,p=S.planets[d.i];r.innerHTML='';const i=document.createElement('input');i.type='text';i.maxLength=16;i.value=p.name;i.oninput=()=>{p.name=i.value||'Player '+(d.k+1)};i.onchange=store;r.append(lab('Player '+(d.k+1)+', name your planet'),i);
+const l=lab('');l.id='msleft';l.style.cssText='font-size:18px;color:#ffd080';r.append(l);msLeft();r.append(lab('Start from a shape'));const q=box('g');
+for(const s in SHAPES)q.append(btn(s,()=>{pushU();const a=shape((x,y,z)=>SHAPES[s](x,y,z)?mm:0),c=[];
+// a shape that is too big for the limit keeps the pieces nearest to the middle
+a.forEach((v,j)=>{if(v)c.push([Math.hypot(cellX(j%DW,j/DW|0),cellY(j/DW|0)),j])});c.sort((x,y)=>x[0]-y[0]);for(const[,j]of c.slice(d.L))a[j]=0;mg=a;mcommit();drawMaker();msLeft()}));
+r.append(q,btn('Clear',()=>{pushU();mg=new Uint8Array(DN);mcommit();drawMaker();msLeft()}));const go=btn(d.k?'FIGHT!':'Done! Player 2 builds next',msReady);go.style.cssText='background:#2f9e54;font-weight:700;padding:12px';r.append(go,btn('Stop build-off',msStopBuild))}
+function msLeft(){const l=$('msleft');if(l&&msDuel&&mg)l.textContent='Pieces left: '+(msDuel.L-msSum(mg))}
+// ---------- the wraps ----------
+{const o={ui,draw,step,useTool,release,store,packSpace,goal,count,score,recentre,battleP,endBattle,openSave,mpaint,mundo,makerRight,startBattle};
+packSpace=()=>msM?msM.keep.space:o.packSpace();
+store=()=>{if(!msM)return o.store();const z=S.size;S.size=msM.keep.size;o.store();S.size=z};
+goal=k=>{if(!msM)o.goal(k)};count=(k,n,need)=>{if(!msM)o.count(k,n,need)};score=ts=>{if(!msM)o.score(ts)};recentre=()=>{if(!msM)o.recentre()};
+openSave=id=>{msM=null;msDuel=null;o.openSave(id)};
+step=ts=>{o.step(ts);const m=msM;if(!m)return;m.t+=ts;m.idle+=ts;if(ptr.down&&msFuel.has(tool))m.idle=0;for(const p of[m.a,m.b])if(p)msTrack(p,ts);
+if(m.over){m.over+=ts;if(m.over>100)msEnd(true);return}if(m.q.tick)m.q.tick(m,ts);if(m.t<30)return;
+m.ok=m.q.win(m)?(m.ok||0)+ts:0;if(m.ok>=(m.q.keep||1)){m.won=true;m.s=m.q.star(m);m.over=1;say('YOU DID IT!',2);sfx('win',1)}else if(m.q.lose(m)){m.over=1;say('Oh no!',2);sfx('boom',1)}};
+useTool=ts=>{const m=msM;if(m&&ptr.down&&msFuel.has(tool)){if(m.over||m.left[tool]<=0)return;m.left[tool]=Math.max(0,m.left[tool]-ts);if(frame%12===0)msBtns()}o.useTool(ts)};
+release=()=>{const m=msM;if(!m)return o.release();if(m.over||tool==='drive'||msFuel.has(tool))return;if(m.left[tool]<=0)return say('None left!');
+const sig=()=>[N,ents.length,bolts.length,fx.length].join();const a=sig();o.release();if(sig()!==a){m.left[tool]--;m.idle=0;msBtns()}};
+mpaint=e=>{if(!msDuel)return o.mpaint(e);const b=mg.slice(),n=msSum(b);o.mpaint(e);if(msSum(mg)>msDuel.L&&msSum(mg)>n){mg=b;drawMaker();if(msgT<60)say('No pieces left! Right-click erases.',2)}msLeft()};
+mundo=()=>{o.mundo();msLeft()};
+makerRight=()=>msDuel?msDuelRight():o.makerRight();
+draw=()=>{o.draw();if(msM)msHud()};
+battleP=()=>{o.battleP();$('panel').children[1].append(btn('Build-off',()=>msDuelP()))};
+endBattle=show=>{const A=arena,d=A&&!A.guard&&A.o&&A.o.duel;if(d&&show&&A.win)d.wins[A.win-1]++;o.endBattle(show);if(!d||!show)return;const p=$('panel');p.append(txt('Build-off score: '+d.wins[0]+' - '+d.wins[1]));
+p.append(rowOf(btn('Change the planets and fight again',()=>{msDuel={L:d.L,wins:d.wins};msBuild(0,d.L)})))};
+ui=()=>{o.ui();if(!S||arena)return;if(msM)return msUi();if(msDuel&&maker){$('top').innerHTML='';return}const t=$('top');t.insertBefore(btn('Missions',msPanel),t.children[2]||null)};}
+function msBtns(){const L=$('left'),m=msM;if(!m)return;L.innerHTML='';L.append(lab('You have'));for(const[k,n]of m.q.tools){const t=TOOLS.find(q=>q[0]===k),v=m.left[k];L.append(btn(t[1]+(k==='drive'?'':msFuel.has(k)?': '+Math.ceil(v/n*100)+'%':': '+v),()=>{tool=k;ui();say(TIP[k],3)},{on:tool===k,dis:k!=='drive'&&v<=0}))}
+if(tool==='throw'){L.append(lab('My planets'));const q=box('');q.id='planets';S.planets.forEach((d,i)=>q.append(card(d.d,d.name,()=>{S.sel=i;msBtns()},{on:S.sel===i})));L.append(q)}}
+function msUi(){$('msg').style.top='130px';$('info').innerHTML='';msBtns();const t=$('top'),b=$('bot'),i=msM.i;t.innerHTML=b.innerHTML='';t.append(btn('Start over',()=>{msLeave();msStart(i)}),btn('Stop mission',()=>msEnd(false)),btn(mute?'Sound off':'Sound on',()=>{mute=!mute;ui()}));b.append(btn(paused?'Play':'Pause',()=>{paused=!paused;ui()},{on:paused}),btn('Slow-mo',()=>{slow=!slow;ui()},{on:slow}))}
+// ---------- end of missions + build-off ----------
+boot();
+</script></body></html>
