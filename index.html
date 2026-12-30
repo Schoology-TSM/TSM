@@ -595,6 +595,24 @@ html.locked #lmode,html.fakeon #lmode{display:none !important}
 .wl-sw.on{border-color:#f0794c;box-shadow:0 0 0 2px rgba(240,121,76,.35)}
 .wl-sw.vid::before{content:"▶";position:absolute;left:8px;top:6px;font-size:10px;line-height:1;background:rgba(0,0,0,.6);border-radius:999px;padding:4px 5px 4px 6px}
 .wl-sw.vid{transition:transform .15s}.wl-sw.vid:hover{transform:translateY(-2px)}
+
+/* TSM hub visual refresh */
+#browse .cards{gap:16px;margin-top:24px}
+#browse .hc{padding:22px;min-height:132px;border-radius:22px;background:linear-gradient(145deg,rgba(57,45,100,.64),rgba(18,16,40,.8));border:1px solid rgba(190,173,255,.2);box-shadow:0 8px 24px rgba(0,0,0,.15)}
+#browse .hc:hover{border-color:#ad97ff;box-shadow:0 12px 30px rgba(110,75,230,.22)}
+#browse .hi{width:42px;height:42px;border-radius:14px;background:rgba(160,135,255,.15)}
+#browse .hc b{font-size:19px}
+#browse .hc small{font-size:13px}
+#gamesView{max-width:1180px}
+#gamesView .grid{max-width:1180px;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:18px}
+#gamesView .tile{background:linear-gradient(160deg,rgba(50,40,85,.65),rgba(19,17,34,.85));border:1px solid rgba(190,173,255,.16);border-radius:22px}
+#gamesView .tile:hover{border-color:var(--accent)}
+#gamesView .icon{border-radius:16px}
+#gamesView .chip{transition:background .15s,border-color .15s}
+#gamesView .search{border-radius:18px}
+#gamesView .bar h2{font-size:30px}
+@media(max-width:480px){#gamesView .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#browse .hc{padding:15px;min-height:112px}#browse .cards{gap:10px}}
+@media(prefers-reduced-motion:reduce){#gamesView .chip{transition:none}}
 </style>
 </head>
 <body>
