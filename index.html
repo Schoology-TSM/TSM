@@ -4922,6 +4922,7 @@ var MV_OPEN = [
 ];
 // Local watchlist: select videos you have permission to play.
 var MV_FEATURED = [
+  {"title":"Rick and Morty","type":"TV Show","episodes":[{"season":1,"episode":1,"drive":"1N10M0USn91-JDZuatYptqY4Na7ipkmSb"},{"season":1,"episode":2,"drive":"1dNutmS1cEtuHfehobrAkVsAIeSYjd1Rf"},{"season":1,"episode":3,"drive":"1vd6XWTzLkglJet2sv8XyJieLkHHd4ypU"},{"season":1,"episode":4,"drive":"1Uu9eM4S8m52p-VJStcgYkbsL1jZIssyh"},{"season":1,"episode":5,"drive":"1cud1sMxyKTYjT96oLZaDa6DY_pMTmnj9"},{"season":1,"episode":7,"drive":"1w8DsMt9rpGmc6mOKOdMjq0znRKuwnJGk"},{"season":1,"episode":9,"drive":"1DWdz4vmbREfPcAybFTjTmV6MfaVYhb9S"},{"season":1,"episode":10,"drive":"1MRXzdm-kGVoKF9Sjq5Ib90aOkdXa3wM9"},{"season":1,"episode":11,"drive":"1nyn5evAld87RmREdTxhI2TKlh8PHQatu"},{"season":2,"episode":1,"drive":"1dKgF5-_2vNSpMrW3NTw02koFMcKw9bES"},{"season":2,"episode":2,"drive":"1gifP9KNZCDFc0JIG4FgRqVNvlixD1gc-"},{"season":2,"episode":3,"drive":"1XE9TTKV7KFxdV-QBJndgpd5HM9IJ28eE"},{"season":2,"episode":5,"drive":"1ZQ7ARnOmXHLrQWmzQJnHOIeUs4VkCm3f"},{"season":2,"episode":6,"drive":"1X5PqFa3G7SNcID5raFh-PMZzKjaXBCLe"},{"season":2,"episode":7,"drive":"1xc1X3hMXNtcjz1nzuUavUXjtnBZKLdOk"},{"season":2,"episode":9,"drive":"1A4JwtXAaliw9SLIJuPWktardPncteNg_"}]},
   {title:"Buddy", type:"Movie", drive:"1OaFXNN2xgbJosB7Fo1IFyjdfeIr-Bsre"},
   {title:"Minions and Monsters", type:"Movie", drive:"1BgXeqKk62ma224yrtpFm00idwYJsGCAw"},
   {title:"Toy Story 5", type:"Movie", drive:"1VlPVzO_FbC1ug4mJBH-9oSCTTw5WxuaA"},
@@ -5049,7 +5050,7 @@ function dkOpenMovies(){
         var b = lxEl("button", "mv-c"); b.type = "button";
         var art = lxEl("i"); art.style.background = "linear-gradient(135deg,#25365c,#111827)";
         art.style.display = "grid"; art.style.placeItems = "center"; art.textContent = m.type === "TV Show" ? "TV" : "MOVIE";
-        var posterTitles = {"Buddy":"Buddy (film)","Minions and Monsters":"Minions & Monsters","Toy Story 5":"Toy Story 5","Avatar: Fire and Ash":"Avatar: Fire and Ash","Moana (Live Action)":"Moana (2026 film)","Spider-Man: Brand New Day":"Spider-Man: Brand New Day","Hoppers":"Hoppers (film)","Fantastic Four: First Steps":"The Fantastic Four: First Steps","Goat":"Goat (2026 film)","Bolt":"Bolt (2008 film)","Free Guy":"Free Guy","M3GAN":"M3GAN","The Super Mario Galaxy Movie":"The Super Mario Galaxy Movie","The King of Kings":"The King of Kings (2025 film)","Happy Gilmore":"Happy Gilmore","The Mentalist":"The Mentalist","Henry Danger":"Henry Danger","The Thundermans":"The Thundermans","The Super Mario Bros. Movie":"The Super Mario Bros. Movie","Avengers: Doomsday":"Avengers: Doomsday"};
+        var posterTitles = {"Rick and Morty":"Rick and Morty","Buddy":"Buddy (film)","Minions and Monsters":"Minions & Monsters","Toy Story 5":"Toy Story 5","Avatar: Fire and Ash":"Avatar: Fire and Ash","Moana (Live Action)":"Moana (2026 film)","Spider-Man: Brand New Day":"Spider-Man: Brand New Day","Hoppers":"Hoppers (film)","Fantastic Four: First Steps":"The Fantastic Four: First Steps","Goat":"Goat (2026 film)","Bolt":"Bolt (2008 film)","Free Guy":"Free Guy","M3GAN":"M3GAN","The Super Mario Galaxy Movie":"The Super Mario Galaxy Movie","The King of Kings":"The King of Kings (2025 film)","Happy Gilmore":"Happy Gilmore","The Mentalist":"The Mentalist","Henry Danger":"Henry Danger","The Thundermans":"The Thundermans","The Super Mario Bros. Movie":"The Super Mario Bros. Movie","Avengers: Doomsday":"Avengers: Doomsday"};
         var pt = posterTitles[m.title];
         if (pt) {
           fetch("https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&format=json&origin=*&pithumbsize=500&redirects=1&titles="+encodeURIComponent(pt))
@@ -5061,6 +5062,19 @@ function dkOpenMovies(){
         }
         b.append(art, lxEl("span", null, m.title + " · " + m.type));
         b.onclick = function(){
+          if (m.episodes) {
+            var panel = lxEl("div","mv-pl"), bar = lxEl("div","bar2"), back = lxEl("button","mv-b s","← Back");
+            back.type="button"; bar.append(back,lxEl("b",null,m.title)); panel.appendChild(bar); root.appendChild(panel);
+            back.onclick=function(){panel.remove();};
+            [1,2].forEach(function(s){
+              panel.appendChild(lxEl("div","mv-h","Season "+s));
+              m.episodes.filter(function(e){return e.season===s;}).forEach(function(e){
+                var ep=lxEl("button","mv-b s","▶ Episode "+e.episode); ep.type="button";
+                ep.onclick=function(){panel.remove();play({kind:"embed",src:"https://drive.google.com/file/d/"+e.drive+"/preview",title:m.title+" S"+s+" E"+e.episode});};
+                panel.appendChild(ep);
+              });
+            }); return;
+          }
           if (m.drive) { play({kind:"embed",src:"https://drive.google.com/file/d/"+m.drive+"/preview",title:m.title}); return; }
           var panel = lxEl("div", "mv-pl"), bar = lxEl("div", "bar2"), back = lxEl("button", "mv-b s", "← Back");
           back.type = "button"; bar.append(back, lxEl("b", null, m.title)); panel.appendChild(bar); root.appendChild(panel);
