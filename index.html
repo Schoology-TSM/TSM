@@ -602,7 +602,7 @@ html.locked #lmode,html.fakeon #lmode{display:none !important}
   <div class="cwrap">
     <div class="cthemes" id="cthemes"><button type="button" data-t="classic" class=on><i style="--d:#6366f1"></i>Classic</button><button type="button" data-t="ios"><i style="--d:#f59e0b"></i>iOS</button><button type="button" data-t="android"><i style="--d:#2dd4bf"></i>Android</button><button type="button" data-t="minimal"><i style="--d:#7c3aed"></i>Minimal</button><button type="button" data-t="pastel"><i style="--d:#f472b6"></i>Pastel</button><button type="button" data-t="teal"><i style="--d:#14b8a6"></i>Teal</button><button type="button" data-t="scientific"><i style="--d:#ec4899"></i>Scientific</button><button type="button" data-t="clear" class="danger">Clear All</button></div>
     <div class="cbody"><div class="cin">
-      <div class="ctop"><span class="clab">MODEL C-100</span><label class="sw"><span>GENERATE CODE</span><input type="checkbox" id="cmode" role="switch"><i></i></label></div>
+      <div class="ctop"><span class="clab">MODEL C-100</span><button type="button" id="codeButton" style="border:0;border-radius:12px;padding:10px 16px;background:var(--op);color:white;font:700 13px var(--font);cursor:pointer">Generate Code</button><input type="checkbox" id="cmode" hidden></div>
       <div class="cd"><div class="e" id="ce"></div><div class="r" id="cr">0</div></div>
       <div class="cg" id="cg">
       <button type="button" data-k="sin" class="fn">sin</button><button type="button" data-k="cos" class="fn">cos</button><button type="button" data-k="tan" class="fn">tan</button><button type="button" data-k="log" class="fn">log</button><button type="button" data-k="ln" class="fn">ln</button>
@@ -3889,6 +3889,7 @@ $("cthemes").addEventListener("click", e => {
 });
 $("cg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) calcKey(b.dataset.k); });
 $("cmode").addEventListener("change", () => { codeBuf = ""; showCalc(); });
+$("codeButton").addEventListener("click", () => { $("cmode").checked = true; $("cmode").dispatchEvent(new Event("change")); });
 document.addEventListener("keydown", e => {
   if (fakeBusy) return;
   if (!locked) return;
