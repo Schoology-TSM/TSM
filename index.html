@@ -923,6 +923,7 @@ GAMES.push(
   {title:"Rooftop Snipers",url:"rooftop-snipers/index.html",category:"Games",image:"rooftop-snipers/img/thumb.png"},
   {title:"Rooftop Snipers 2",url:"rooftop-snipers-2/index.html",category:"Games",image:"rooftop-snipers-2.jpg"},
   {title:"Master Chess",url:"master-chess/index.html",category:"Board",image:"master-chess/sprites/bg_menu.jpg"},
+  {title:"Chess.com",url:"https://www.chess.com/play",category:"Board",image:"chess.jpg"},
   {title:"Infinite Craft",url:"infinitecraft/index.html",category:"Sandbox",image:""}
 );
 /* Arena games */
@@ -4407,6 +4408,7 @@ function dkOpenFrame(key, title, url, glyph, color){
 }
 function dkOpenGame(i){
   var g = GAMES[i]; if (!g) return;
+  if (g.title === "Chess.com") { window.open(g.url, "_blank", "noopener"); return; }
   var im = g.image || ""; var st = lxStats(); st.sessions++; st.recent = [g.title].concat(st.recent.filter(function (x){ return x !== g.title; })).slice(0, 8); lxSave(st);
   return dkWin("game-" + i, "game", g.title, tint(g.title), "games", function (body){
     var f = document.createElement("iframe"); f.src = g.url; f.title = g.title; f.allow = "fullscreen; gamepad; autoplay; camera"; f.addEventListener("load", function (){ try { f.focus(); } catch (e) {} }); f.allowFullscreen = true; body.appendChild(f);
