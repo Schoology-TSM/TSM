@@ -3321,6 +3321,21 @@ GAMES.push(...[
   }
 ]);
 
+
+/* Automatic game cover fallback for missing artwork */
+(function(){
+  function esc(s){return String(s).replace(/[&<>"']/g,function(x){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[x];});}
+  function cover(g){
+    var h=0; for(var i=0;i<g.title.length;i++) h=(h*31+g.title.charCodeAt(i))>>>0;
+    var hue=h%360, words=g.title.split(" "), lines=[], line="";
+    words.forEach(function(w){if(line && (line+" "+w).length>15){lines.push(line);line=w;}else line+=(line?" ":"")+w;}); if(line)lines.push(line);
+    var size=lines.length>3?23:30;
+    var txt=lines.slice(0,5).map(function(l,i){return '<text x="100" y="'+(105+i*(size+4))+'" text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="'+size+'" fill="white">'+esc(l)+'</text>';}).join("");
+    var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 260"><defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="hsl('+hue+',75%,43%)"/><stop offset="1" stop-color="hsl('+((hue+45)%360)+',65%,17%)"/></linearGradient></defs><rect width="200" height="260" fill="url(#b)"/><circle cx="175" cy="25" r="65" fill="white" opacity=".09"/><path d="M0 210 L200 140 V260 H0Z" fill="black" opacity=".16"/><text x="100" y="44" text-anchor="middle" font-family="Arial" font-size="13" letter-spacing="3" fill="white">TSM GAMES</text>'+txt+'</svg>';
+    return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+  }
+  GAMES.forEach(function(g){if(!g.image)g.image=cover(g);});
+})();
 /* ============================================= */
 
 /* ============ QUICK LINKS (edit these) ============
