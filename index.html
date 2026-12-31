@@ -5110,8 +5110,8 @@ function dkOpenMovies(){
         var pt = posterTitles[m.title];
         if (customCover) {
           var coverImg = new Image();
-          coverImg.onload = function(){art.style.backgroundImage='url("covers/'+customCover+'.webp")'; art.style.backgroundSize='cover'; art.style.backgroundPosition='center'; art.textContent='';};
-          coverImg.src = 'covers/'+customCover+'.webp';
+          coverImg.onload = function(){art.style.backgroundImage='url("'+coverImg.src+'")'; art.style.backgroundSize='cover'; art.style.backgroundPosition='center'; art.textContent='';};
+          coverImg.src = m.title === "Spider-Man: Brand New Day" ? "./Spiderman%20Brand%20new%20day.webp" : m.title === "Moana (Live Action)" ? "./Moana.webp" : 'covers/'+customCover+'.webp';
         }
         if (pt && !customCover && !suppliedPosters[m.title]) {
           fetch("https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&format=json&origin=*&pithumbsize=500&redirects=1&titles="+encodeURIComponent(pt))
