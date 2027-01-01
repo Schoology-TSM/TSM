@@ -4768,12 +4768,24 @@ function dkLiveSync(){
   var wantVid = home && LX.live && WV.kind === "video" && !!WV.src;
   var wantSmoke = home && LX.live && LX.mode === "desktop" && !wantVid && WV.kind !== "video";
   if (wantVid){
-    if (vd.getAttribute("data-src") !== WV.src){ vd.setAttribute("data-src", WV.src); if (WV.poster) vd.setAttribute("poster", WV.poster); else vd.removeAttribute("poster"); vd.src = WV.src; }
+    if (vd.getAttribute("data-src") !== WV.src){
+      vd.setAttribute("data-src", WV.src);
+      if (WV.poster) vd.setAttribute("poster", WV.poster); else vd.removeAttribute("poster");
+      vd.loop = WV.mode !== "preset" || WV.preset !== "doctor-doom";
+      vd.dataset.part = "0";
+      vd.src = (!vd.loop) ? "wallpapers/doctor-doom-0.mp4" : WV.src;
+    }
     vd.style.display = "block"; wallVidDim();
     if (reduce) { try { vd.pause(); } catch (e) {} } else { var pr = vd.play(); if (pr && pr.catch) pr.catch(function (){}); }
   } else { vd.style.display = "none"; try { vd.pause(); } catch (e) {} }
   if (wantSmoke){ cv.style.display = "block"; dkLiveStart(cv, reduce); } else { dkLiveStop(); cv.style.display = "none"; }
 }
+$("bgvid").addEventListener("ended", function (){
+  if (WV.mode !== "preset" || WV.preset !== "doctor-doom" || !LX.live || locked) return;
+  var v = $("bgvid"), n = (Number(v.dataset.part || 0) + 1) % 3;
+  v.dataset.part = String(n); v.src = "wallpapers/doctor-doom-" + n + ".mp4";
+  v.play().catch(function(){});
+});
 $("bgvid").addEventListener("error", function (){
   if (!WV.src) return; var bad = WV.mode;
   wallNote(bad === "preset" ? "That wallpaper couldn’t load. Make sure the wallpapers folder was uploaded next to index.html." : "That video couldn’t be played. Use an MP4 (H.264) or WebM file, and for a link use a direct https address to the file.");
