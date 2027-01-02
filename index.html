@@ -4279,7 +4279,21 @@ function lxWallUI(box){
     b.onclick = function (){ fn(); mark(); }; marks.push([b, on]); grid.appendChild(b); return b;
   }
   var isVid = function (id){ return function (){ return LX.live && WV.kind === "video" && WV.mode === "preset" && WV.preset === id; }; };
-  WALL_VIDEOS.forEach(function (w){ sw(w.name, w.name + " video wallpaper", 'url("' + w.poster + '")', "vid", isVid(w.id), function (){ wallSetPreset(w); vname.textContent = "Now playing: " + w.name; vu.value = ""; }); });
+  WALL_VIDEOS.forEach(function (w){
+    var b = sw(w.name, w.name + " video wallpaper", w.poster ? 'url("' + w.poster + '")' : "", "vid", isVid(w.id), function (){ wallSetPreset(w); vname.textContent = "Now playing: " + w.name; vu.value = ""; });
+    if (w.id === "gangar" && !w.poster) {
+      var preview = document.createElement("video");
+      preview.muted = true; preview.playsInline = true; preview.preload = "auto";
+      preview.addEventListener("loadeddata", function (){
+        try {
+          var canvas = document.createElement("canvas"); canvas.width = 320; canvas.height = 180;
+          var ctx = canvas.getContext("2d"); ctx.drawImage(preview, 0, 0, 320, 180);
+          b.style.backgroundImage = 'url("' + canvas.toDataURL("image/jpeg", .85) + '")';
+        } catch (e) {}
+      }, { once: true });
+      preview.src = w.src;
+    }
+  });
   if (LX.mode === "desktop") sw("Live smoke", "Live smoke wallpaper", "radial-gradient(circle at 42% 52%,#ff9a62 0,rgba(255,154,98,0) 24%),radial-gradient(circle at 58% 32%,#e21f3a 0,rgba(226,31,58,0) 62%),#050206", "", function (){ return LX.live && WV.kind !== "video"; }, function (){ LX.live = true; WV.kind = "smoke"; lxStore("tsm_live", "1"); lxStore("tsm_wallkind", "smoke"); dkLiveSync(); });
   sw("Plain", "Plain background, no picture", "", "", function (){ return !LX.live; }, function (){ LX.live = false; lxStore("tsm_live", "0"); dkLiveSync(); cfg.image = ""; applyBg(); saveCfg(); fillControls(); url.value = ""; });
   var row = lxEl("div", "sg-row"); var up = lxEl("button", "lx-btn", "Upload your own image"); up.type = "button"; up.onclick = function (){ $("sFile").click(); };
@@ -4743,7 +4757,7 @@ function dkLiveStop(){ DKL.on = false; cancelAnimationFrame(DKL.raf); }
 /* ---- video wallpaper (MP4 / WebM, any size up to 4K): saved in this browser with IndexedDB ---- */
 /* the wallpapers people can just pick (files live in the wallpapers/ folder next to index.html) */
 var WALL_VIDEOS = [
-  { id: "gangar", name: "Gangar", src: "Gangar.mp4", poster: "wallpapers/monster.jpg" },
+  { id: "gangar", name: "Gangar", src: "Gangar.mp4", poster: "" },
   { id: "spiderman-venom", name: "Spiderman Vs Venom", src: "Spiderman%20Vs%20Venom/index.html", poster: "Spiderman%20Vs%20Venom/preview.png", scene: true },
   { id: "goku", name: "Goku", src: "wallpapers/goku.mp4", poster: "wallpapers/goku.jpg" },
   { id: "sukana", name: "Sukana", src: "wallpapers/sukana.mp4", poster: "wallpapers/sukana.jpg" },
