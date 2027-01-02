@@ -4776,7 +4776,7 @@ function dkLiveSync(){
       vd.src = (!vd.loop) ? "wallpapers/doctor-doom-0.mp4" : WV.src;
     }
     vd.style.display = "block"; wallVidDim();
-    if (reduce) { try { vd.pause(); } catch (e) {} } else { var pr = vd.play(); if (pr && pr.catch) pr.catch(function (){}); }
+    vd.muted = true; vd.playsInline = true; var pr = vd.play(); if (pr && pr.catch) pr.catch(function (){ wallNote("Video playback was blocked. Try selecting the wallpaper again."); });
   } else { vd.style.display = "none"; try { vd.pause(); } catch (e) {} }
   if (wantSmoke){ cv.style.display = "block"; dkLiveStart(cv, reduce); } else { dkLiveStop(); cv.style.display = "none"; }
 }
