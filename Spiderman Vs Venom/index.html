@@ -98,5 +98,22 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 <script src="data.js"></script>
 <script src="engine.js"></script>
 <script src="wallpaper.js"></script>
+<script>
+if (window.self !== window.top) {
+  document.getElementById('loader').style.display = 'none';
+  ['hint','gear','panel'].forEach(function(id){ var el=document.getElementById(id); if(el) el.style.display='none'; });
+  var glCanvas=document.getElementById('gl');
+  if(window.WP_DATA && WP_DATA.photo) {
+    document.body.style.backgroundImage='url("'+WP_DATA.photo+'")';
+    document.body.style.backgroundSize='cover';
+    document.body.style.backgroundPosition='center';
+    glCanvas.style.visibility='hidden';
+    var check=setInterval(function(){
+      if(window.__ready){glCanvas.style.visibility='visible';clearInterval(check);}
+    },100);
+    setTimeout(function(){clearInterval(check);},15000);
+  }
+}
+</script>
 </body>
 </html>
