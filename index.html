@@ -550,7 +550,7 @@ html.locked #lmode,html.fakeon #lmode{display:none !important}
 
 /* ===================== v4: video wallpaper, calculator, movies player ===================== */
 #launcher > :not(#bgvid):not(#dkLive){position:relative;z-index:1}
-#bgvid{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;display:none;pointer-events:none;background:#000}
+#bgvid{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;display:none;pointer-events:none;background:#000}
 .wl-vid{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(255,255,255,.04)}
 .wl-vid b{font:800 13px var(--font);letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.75)}
 .wl-vid small{color:rgba(255,255,255,.6);font:600 12.5px/1.4 var(--font)}
@@ -719,8 +719,9 @@ html.fakeon #lockBlankBtn,html:not(.locked) #lockBlankBtn{display:none !importan
     </div>
   </section>
 
-  <section id="launcher" aria-label="TSM Launcher">
   <video id="bgvid" muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>
+<section id="launcher" aria-label="TSM Launcher">
+  
     <div class="lx-top">
       <div class="lx-tabs" role="tablist" aria-label="Launcher sections">
         <button class="lx-tab on" id="lxTabG" type="button" role="tab" aria-selected="true">Games</button>
